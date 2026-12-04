@@ -267,7 +267,8 @@
   - name: 谷雨
     cover: /images/collections/2026/051.jpg
     start_date: 2026-11-11
-    status: in_progress
+    end_date: 2026-11-21
+    status: completed
     rating: 7.0
   - name: 政盗鲁邦
     cover: /images/collections/2026/052.jpg
