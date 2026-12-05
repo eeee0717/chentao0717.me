@@ -1,12 +1,19 @@
 // @ts-check
-/* eslint perfectionist/sort-objects: "error" */
 import antfu from '@antfu/eslint-config'
 
 export default antfu(
   {
+    vue: false,
+    react: false,
+    astro: false,
     formatters: {
       markdown: false,
     },
+    ignores: [
+      'src/components/ui/**',
+      'pages/**',
+      'script/markdown-typography.ts',
+    ],
   },
   {
     rules: {
@@ -20,8 +27,6 @@ export default antfu(
       'ts/ban-types': 'off',
       'ts/no-invalid-this': 'off',
       'ts/no-unnecessary-type-constraint': 'off',
-      'vue/no-template-shadow': 'off',
-      'vue/no-v-text-v-html-on-component': 'off',
     },
   },
 )
