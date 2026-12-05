@@ -99,7 +99,7 @@ export function TerminalProfileCard({
               {data.latestPosts.length}
             </p>
             <div className="space-y-1.5">
-              {data.latestPosts.map(post => (
+              {data.latestPosts.map((post, index) => (
                 <a
                   key={post.postId}
                   href={`/posts/${post.postId}`}
@@ -108,9 +108,14 @@ export function TerminalProfileCard({
                   title={`${post.title}（博文详情页将在 Phase 1 迁移）`}
                   className="group flex items-center justify-between gap-2 rounded-base border border-white/15 bg-white/5 px-2.5 py-1.5 transition-colors hover:border-[#FACC00] hover:bg-white/10"
                 >
-                  <span className="min-w-0 truncate text-white/95 group-hover:text-white">
-                    {post.title}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 text-[#FACC00]">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className="truncate text-white/95 group-hover:text-white">
+                      {post.title}
+                    </span>
+                  </div>
                   <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-white/60">
                     <span>{formatDate(post.date.slice(0, 10), false)}</span>
                     <ArrowUpRight className="size-3.5 text-[#7ee787]" />
