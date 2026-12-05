@@ -1,5 +1,5 @@
-import { ArrowUpRight, BookOpen, Camera, Compass, FolderGit2, Layers } from 'lucide-react'
-import { AvatarAscii } from '@/components/home/AvatarAscii'
+import { ArrowUpRight, BookOpen, Compass, FolderGit2, Layers } from 'lucide-react'
+import { TerminalProfileCard } from '@/components/home/TerminalProfileCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -112,23 +112,7 @@ export function HomeBento({ data }: HomeVariantProps) {
           </Card>
 
           <div className="flex flex-col gap-4 lg:col-span-5">
-            <div className="flex flex-1 flex-col overflow-hidden rounded-base border-2 border-border bg-secondary-background shadow-shadow">
-              <div className="flex items-center justify-between border-b-2 border-border bg-main px-3.5 py-2 text-main-foreground">
-                <div className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full border-2 border-border bg-secondary-background" />
-                  <span className="size-2.5 rounded-full border-2 border-border bg-[#FACC00]" />
-                  <span className="size-2.5 rounded-full border-2 border-border bg-[#05E17A]" />
-                </div>
-                <span className="font-mono text-xs font-heading tracking-wide">
-                  avatar.ascii // LIVE
-                </span>
-                <Camera className="size-3.5" />
-              </div>
-
-              <div className="flex flex-1 items-center justify-center bg-background/60 p-3">
-                <AvatarAscii masked={false} className="mx-auto max-w-[230px] xl:max-w-[265px]" />
-              </div>
-            </div>
+            <TerminalProfileCard data={data} />
 
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col justify-between rounded-base border-2 border-border bg-[#FACC00] p-3.5 text-black shadow-shadow">
