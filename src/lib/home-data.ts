@@ -64,7 +64,11 @@ function loadLatestPosts(): { totalPosts: number, latestPosts: HomePost[] } {
   }
 }
 
-function loadLatestCollections(): { totalCollections: number, latestCollections: HomeCollectionItem[] } {
+function loadLatestCollections(): {
+  totalCollections: number
+  latestCollections: HomeCollectionItem[]
+  currentCollection?: HomeCollectionItem
+} {
   const parsed = (parseYaml(collectionsRaw) ?? {}) as Record<string, RawCollectionItem[]>
   const years = Object.keys(parsed).sort((a, b) => Number(b) - Number(a))
   const flattened: HomeCollectionItem[] = []
@@ -84,9 +88,12 @@ function loadLatestCollections(): { totalCollections: number, latestCollections:
     }
   }
 
+  const currentCollection = flattened.find(item => item.status === 'in_progress') ?? flattened[0]
+
   return {
     totalCollections: flattened.length,
     latestCollections: flattened.slice(0, 4),
+    currentCollection,
   }
 }
 
@@ -104,7 +111,7 @@ function loadFootprints(): { totalPlaces: number, currentCity: string, featuredC
 
 export function getHomeData(): HomeData {
   const { totalPosts, latestPosts } = loadLatestPosts()
-  const { totalCollections, latestCollections } = loadLatestCollections()
+  const { totalCollections, latestCollections, currentCollection } = loadLatestCollections()
   const { totalPlaces, currentCity, featuredCities } = loadFootprints()
 
   return {
@@ -112,6 +119,7 @@ export function getHomeData(): HomeData {
     latestPosts,
     totalCollections,
     latestCollections,
+    currentCollection,
     totalPlaces,
     currentCity,
     featuredCities,

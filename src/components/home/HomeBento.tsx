@@ -1,37 +1,50 @@
-import { ArrowUpRight, BookOpen, Compass, FolderGit2, Layers } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers } from 'lucide-react'
 import { TerminalProfileCard } from '@/components/home/TerminalProfileCard'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import type { HomeData } from '@/lib/home-types'
+import type { HomeData, OssProject } from '@/lib/home-types'
 import { OSS_PROJECTS, SOCIAL_LINKS } from '@/lib/home-types'
 
 interface HomeVariantProps {
   data: HomeData
 }
 
+function ProjectPill({ project }: { project: OssProject }) {
+  return (
+    <a
+      href={project.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mx-0.5 inline-flex items-center gap-1.5 rounded-base border-2 border-border bg-background px-2 py-0.5 align-baseline font-mono text-xs font-heading text-foreground transition-colors hover:bg-main hover:text-main-foreground"
+    >
+      <img
+        src={project.icon}
+        alt=""
+        width={14}
+        height={14}
+        loading="eager"
+        className="size-3.5 rounded-[2px] object-cover"
+      />
+      <span>{project.name}</span>
+    </a>
+  )
+}
+
 export function HomeBento({ data }: HomeVariantProps) {
+  const [cherryStudio, ...contribProjects] = OSS_PROJECTS
+  const current = data.currentCollection
+
   return (
     <div className="bg-dot-grid flex min-h-0 flex-1 items-center">
       <section className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
           <Card className="justify-between bg-secondary-background lg:col-span-7">
-            <CardHeader className="gap-3.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-main text-main-foreground">GRADUATE STUDENT</Badge>
-                <Badge variant="neutral">CHERRY STUDIO CORE</Badge>
-                <Badge variant="neutral">
-                  <Compass className="size-3" />
-                  {data.currentCity.toUpperCase()}
-                </Badge>
-              </div>
-
+            <CardHeader className="gap-4">
               <CardTitle className="text-4xl leading-[1.08] tracking-tight sm:text-5xl">
                 Hey, I am
                 <span className="mt-2 block w-fit rounded-base border-2 border-border bg-main px-3 py-1 text-main-foreground shadow-shadow">
@@ -39,22 +52,30 @@ export function HomeBento({ data }: HomeVariantProps) {
                 </span>
               </CardTitle>
 
-              <CardDescription className="max-w-xl text-base leading-relaxed text-foreground/90">
-                Dreaming up ideas and making them come true. Core Developer of
-                {' '}
-                <a
-                  href={OSS_PROJECTS[0].url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-heading underline decoration-2 underline-offset-4 hover:bg-main hover:text-main-foreground"
-                >
-                  CherryStudio
-                </a>
-                , contributor to OpenCLI, scratch &amp; BewlyBewly. Outside of code, I shoot photos and travel — currently in
-                {' '}
-                {data.currentCity}
-                .
-              </CardDescription>
+              <div className="space-y-3 text-[15px] leading-relaxed text-foreground/90">
+                <p>
+                  Currently studying for a graduate degree.
+                </p>
+                <p>
+                  Core Developer of
+                  {' '}
+                  <ProjectPill project={cherryStudio} />
+                  .
+                  <br />
+                  Contributor of
+                  {' '}
+                  {contribProjects.map(project => (
+                    <ProjectPill key={project.name} project={project} />
+                  ))}
+                  .
+                </p>
+                <p>
+                  Dreaming up ideas and making them come true is where my passion lies. Outside of programming, I enjoy photography and travelling — currently in
+                  {' '}
+                  {data.currentCity}
+                  .
+                </p>
+              </div>
             </CardHeader>
 
             <CardContent className="space-y-4">
@@ -65,9 +86,7 @@ export function HomeBento({ data }: HomeVariantProps) {
                   title="Blog 将在 Phase 1 迁移"
                 >
                   <BookOpen />
-                  Blog ·
-                  {' '}
-                  {data.totalPosts}
+                  Blog
                 </Button>
                 <Button
                   size="sm"
@@ -85,9 +104,16 @@ export function HomeBento({ data }: HomeVariantProps) {
                   title="Collections 将在 Phase 2 迁移"
                 >
                   <Layers />
-                  Collections ·
-                  {' '}
-                  {data.totalCollections}
+                  Collections
+                </Button>
+                <Button
+                  size="sm"
+                  variant="neutral"
+                  onClick={event => event.preventDefault()}
+                  title="Photos 将在 Phase 3 迁移"
+                >
+                  <Camera />
+                  Photos
                 </Button>
               </div>
 
@@ -114,33 +140,40 @@ export function HomeBento({ data }: HomeVariantProps) {
           <div className="flex flex-col gap-4 lg:col-span-5">
             <TerminalProfileCard data={data} />
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col justify-between rounded-base border-2 border-border bg-[#FACC00] p-3.5 text-black shadow-shadow">
-                <span className="font-mono text-[11px] font-heading uppercase opacity-80">
-                  Footprints
-                </span>
-                <p className="mt-1 text-lg font-heading leading-tight">
-                  {data.totalPlaces}
-                  {' '}
-                  Cities
-                </p>
-              </div>
-
+            {current && (
               <a
-                href="https://space.bilibili.com/52423255"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between rounded-base border-2 border-border bg-secondary-background p-3.5 shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:bg-main hover:text-main-foreground hover:shadow-none"
+                href="/collections"
+                onClick={event => event.preventDefault()}
+                title="Collections 页面将在 Phase 2 迁移"
+                className="group flex items-center gap-3.5 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
               >
-                <span className="flex items-center justify-between font-mono text-[11px] font-heading uppercase opacity-75">
-                  Video Log
-                  <ArrowUpRight className="size-3.5" />
-                </span>
-                <p className="mt-1 text-lg font-heading leading-tight">
-                  Bilibili Coding
-                </p>
+                <img
+                  src={current.cover}
+                  alt={current.name}
+                  width={48}
+                  height={64}
+                  className="h-16 w-12 shrink-0 rounded-base border-2 border-border object-cover"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-base border-2 border-border bg-[#FACC00] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
+                      IN PROGRESS
+                    </span>
+                    {current.startDate && (
+                      <span className="font-mono text-[11px] opacity-70">
+                        since
+                        {' '}
+                        {current.startDate}
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-base font-heading group-hover:underline">
+                    {current.name}
+                  </p>
+                </div>
+                <ArrowUpRight className="size-4 shrink-0 opacity-75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
-            </div>
+            )}
           </div>
         </div>
       </section>

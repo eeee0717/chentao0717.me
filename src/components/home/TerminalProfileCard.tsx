@@ -1,12 +1,12 @@
 import { ArrowUpRight, Check, Copy, Terminal } from 'lucide-react'
 import { useState } from 'react'
 import type { HomeData } from '@/lib/home-types'
-import { OSS_PROJECTS } from '@/lib/home-types'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/logics'
 
-type TerminalTab = 'whoami' | 'oss.sh' | 'now.md'
+type TerminalTab = 'posts.log' | 'stack.ts'
 
-const TERMINAL_TABS: TerminalTab[] = ['whoami', 'oss.sh', 'now.md']
+const TERMINAL_TABS: TerminalTab[] = ['posts.log', 'stack.ts']
 
 export function TerminalProfileCard({
   data,
@@ -15,7 +15,7 @@ export function TerminalProfileCard({
   data: HomeData
   className?: string
 }) {
-  const [activeTab, setActiveTab] = useState<TerminalTab>('whoami')
+  const [activeTab, setActiveTab] = useState<TerminalTab>('posts.log')
   const [copied, setCopied] = useState(false)
 
   function handleCopyDomain() {
@@ -77,149 +77,100 @@ export function TerminalProfileCard({
         })}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between bg-[#14171f] p-4 font-mono text-xs leading-relaxed text-[#e6edf3]">
-        {activeTab === 'whoami' && (
-          <div className="space-y-1.5">
-            <p className="text-[#7ee787]">
-              $ cat profile.ts
-            </p>
-            <div className="space-y-0.5 pl-1">
-              <p>
-                <span className="text-[#ff7b72]">export const</span>
-                {' '}
-                <span className="text-[#79c0ff]">me</span>
-                {' = {'}
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">name</span>
-                :
-                {' '}
-                <span className="text-[#a5d6ff]">"槑囿脑袋"</span>
-                ,
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">role</span>
-                :
-                {' '}
-                <span className="text-[#a5d6ff]">"Graduate Student"</span>
-                ,
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">core</span>
-                :
-                {' '}
-                <span className="text-[#a5d6ff]">"CherryStudio"</span>
-                ,
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">base</span>
-                :
-                {' '}
-                <span className="text-[#a5d6ff]">
-                  "
-                  {data.currentCity}
-                  , CN"
-                </span>
-                ,
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">stack</span>
-                : [
-                <span className="text-[#a5d6ff]">"TS"</span>
-                ,
-                {' '}
-                <span className="text-[#a5d6ff]">"React"</span>
-                ,
-                {' '}
-                <span className="text-[#a5d6ff]">"Rust"</span>
-                ],
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">stats</span>
-                :
-                {' '}
-                {'{ '}
-                posts:
-                {' '}
-                <span className="text-[#FACC00]">{data.totalPosts}</span>
-                , items:
-                {' '}
-                <span className="text-[#FACC00]">{data.totalCollections}</span>
-                , cities:
-                {' '}
-                <span className="text-[#FACC00]">{data.totalPlaces}</span>
-                {' }'}
-              </p>
-              <p>{'}'}</p>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'oss.sh' && (
-          <div className="space-y-2">
-            <p className="text-[#7ee787]">$ ./list-contributions.sh</p>
+      <div className="flex flex-1 flex-col bg-[#14171f] p-4 font-mono text-xs leading-relaxed text-[#e6edf3]">
+        <div className="grid flex-1">
+          <div
+            aria-hidden={activeTab !== 'posts.log'}
+            className={cn(
+              'col-start-1 row-start-1 space-y-2',
+              activeTab === 'posts.log' ? 'visible' : 'invisible pointer-events-none select-none',
+            )}
+          >
+            <p className="text-[#7ee787]">$ ls -t posts/ | head -4</p>
             <div className="space-y-1.5">
-              {OSS_PROJECTS.map(project => (
+              {data.latestPosts.map(post => (
                 <a
-                  key={project.name}
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-2 rounded-base border border-white/15 bg-white/5 px-2.5 py-1.5 transition-colors hover:border-[#FACC00] hover:bg-white/10"
+                  key={post.postId}
+                  href={`/posts/${post.postId}`}
+                  onClick={event => event.preventDefault()}
+                  tabIndex={activeTab === 'posts.log' ? 0 : -1}
+                  title={`${post.title}（博文详情页将在 Phase 1 迁移）`}
+                  className="group flex items-center justify-between gap-2 rounded-base border border-white/15 bg-white/5 px-2.5 py-1.5 transition-colors hover:border-[#FACC00] hover:bg-white/10"
                 >
-                  <div className="min-w-0">
-                    <span className="font-heading text-[#FACC00]">{project.name}</span>
-                    <span className="ml-2 text-[11px] text-white/65">
-                      [
-                      {project.role}
-                      ]
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 text-[#FACC00]">
+                      #
+                      {post.postId}
+                    </span>
+                    <span className="truncate text-white/95 group-hover:text-white">
+                      {post.title}
                     </span>
                   </div>
-                  <ArrowUpRight className="size-3.5 shrink-0 text-[#7ee787]" />
+                  <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-white/60">
+                    <span>{formatDate(post.date, false)}</span>
+                    <ArrowUpRight className="size-3.5 text-[#7ee787]" />
+                  </div>
                 </a>
               ))}
             </div>
           </div>
-        )}
 
-        {activeTab === 'now.md' && (
-          <div className="space-y-2">
-            <p className="text-[#7ee787]">$ cat now.md</p>
-            <ul className="space-y-1.5 text-white/90">
-              <li>
-                <span className="text-[#FACC00]">[01]</span>
+          <div
+            aria-hidden={activeTab !== 'stack.ts'}
+            className={cn(
+              'col-start-1 row-start-1 space-y-1.5',
+              activeTab === 'stack.ts' ? 'visible' : 'invisible pointer-events-none select-none',
+            )}
+          >
+            <p className="text-[#7ee787]">$ cat stack.ts</p>
+            <div className="space-y-1 pl-1">
+              <p>
+                <span className="text-[#ff7b72]">export const</span>
                 {' '}
-                Graduate degree research &amp; thesis
-              </li>
-              <li>
-                <span className="text-[#FACC00]">[02]</span>
+                <span className="text-[#79c0ff]">stack</span>
+                {' = {'}
+              </p>
+              <p className="pl-3">
+                <span className="text-[#d2a8ff]">languages</span>
+                : [
+                <span className="text-[#a5d6ff]">"TypeScript"</span>
+                ,
                 {' '}
-                CherryStudio core &amp; AI tooling
-              </li>
-              <li>
-                <span className="text-[#FACC00]">[03]</span>
+                <span className="text-[#a5d6ff]">"Rust"</span>
+                ,
                 {' '}
-                Street &amp; travel photography around
+                <span className="text-[#a5d6ff]">"C#"</span>
+                ],
+              </p>
+              <p className="pl-3">
+                <span className="text-[#d2a8ff]">web</span>
+                : [
+                <span className="text-[#a5d6ff]">"React"</span>
+                ,
                 {' '}
-                {data.currentCity}
-              </li>
-              <li>
-                <span className="text-[#FACC00]">[04]</span>
+                <span className="text-[#a5d6ff]">"Astro"</span>
+                ,
                 {' '}
-                {data.totalCollections}
+                <span className="text-[#a5d6ff]">"Tailwind"</span>
+                ],
+              </p>
+              <p className="pl-3">
+                <span className="text-[#d2a8ff]">editor</span>
+                :
                 {' '}
-                movies &amp; books logged
-              </li>
-            </ul>
+                <span className="text-[#a5d6ff]">"Neovim"</span>
+                ,
+              </p>
+              <p className="pl-3">
+                <span className="text-[#d2a8ff]">edge</span>
+                :
+                {' '}
+                <span className="text-[#a5d6ff]">"Cloudflare Workers"</span>
+                ,
+              </p>
+              <p>{'}'}</p>
+            </div>
           </div>
-        )}
-
-        <div className="mt-3 flex items-center justify-between border-t border-white/15 pt-2 text-[11px] text-white/65">
-          <span>READY // CLOUDFLARE EDGE</span>
-          <span className="inline-flex items-center gap-1">
-            <span>_</span>
-            <span className="inline-block h-3 w-1.5 animate-pulse bg-[#05E17A]" />
-          </span>
         </div>
       </div>
     </div>

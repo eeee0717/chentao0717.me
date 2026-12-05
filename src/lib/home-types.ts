@@ -22,6 +22,7 @@ export interface HomeData {
   latestPosts: HomePost[]
   totalCollections: number
   latestCollections: HomeCollectionItem[]
+  currentCollection?: HomeCollectionItem
   totalPlaces: number
   currentCity: string
   featuredCities: string[]
@@ -31,32 +32,37 @@ export interface OssProject {
   name: string
   role: string
   url: string
+  icon: string
   note: string
 }
 
 export const OSS_PROJECTS: OssProject[] = [
   {
-    name: 'CherryStudio',
+    name: 'Cherry Studio',
     role: 'Core Developer',
     url: 'https://github.com/CherryHQ/cherry-studio',
+    icon: 'https://github.com/CherryHQ.png?size=64',
     note: 'Desktop AI client & Knowledge Base / Mobile',
-  },
-  {
-    name: 'OpenCLI',
-    role: 'Contributor',
-    url: 'https://github.com/jackwener/OpenCLI',
-    note: 'Universal CLI & browser adapter toolkit',
   },
   {
     name: 'scratch',
     role: 'Contributor',
     url: 'https://github.com/erictli/scratch',
+    icon: 'https://github.com/erictli.png?size=64',
     note: 'Minimal markdown note workspace',
+  },
+  {
+    name: 'OpenCLI',
+    role: 'Contributor',
+    url: 'https://github.com/jackwener/OpenCLI',
+    icon: 'https://github.com/jackwener.png?size=64',
+    note: 'Universal CLI & browser adapter toolkit',
   },
   {
     name: 'BewlyBewly',
     role: 'Contributor',
     url: 'https://github.com/BewlyBewly/BewlyBewly',
+    icon: 'https://github.com/BewlyBewly.png?size=64',
     note: 'Redesigned Bilibili browser extension',
   },
 ]
