@@ -114,7 +114,7 @@ export function TravelFlipCard({
           </div>
         </div>
 
-        <div className="col-start-1 row-start-1 flex overflow-hidden rounded-base border-2 border-border bg-[#FAF7F0] text-[#111111] shadow-shadow transition-shadow [transform:rotateY(180deg)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] group-hover:shadow-none">
+        <div className="col-start-1 row-start-1 flex overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground shadow-shadow transition-shadow [transform:rotateY(180deg)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] group-hover:shadow-none">
           <div className="flex min-w-0 flex-1 flex-col justify-between px-2.5 py-2">
             <span className="font-mono text-[8px] font-heading tracking-wider opacity-60">
               BOARDING PASS
@@ -122,9 +122,9 @@ export function TravelFlipCard({
 
             <div className="flex items-center gap-1.5 font-heading text-sm leading-none tracking-tight">
               <span>{fromCode}</span>
-              <span className="h-px flex-1 border-t border-dashed border-black/45" aria-hidden="true" />
-              <Plane className="size-3 shrink-0" />
-              <span className="h-px flex-1 border-t border-dashed border-black/45" aria-hidden="true" />
+              <span className="h-px flex-1 border-t border-dashed border-foreground/35" aria-hidden="true" />
+              <Plane className="size-3 shrink-0 text-[#05E17A]" />
+              <span className="h-px flex-1 border-t border-dashed border-foreground/35" aria-hidden="true" />
               <span>{destCode}</span>
             </div>
 
@@ -140,18 +140,18 @@ export function TravelFlipCard({
             </div>
           </div>
 
-          <div className="relative flex w-[34%] shrink-0 flex-col items-center justify-between border-l-2 border-dashed border-black/75 px-2 py-2">
+          <div className="relative flex w-[34%] shrink-0 flex-col items-center justify-between border-l-2 border-dashed border-border bg-[#05E17A] px-2 py-2 text-black">
             <span
               aria-hidden="true"
-              className="absolute -top-[6px] -left-[6px] size-2.5 rounded-full border-2 border-black bg-background"
+              className="absolute -top-[6px] -left-[6px] size-2.5 rounded-full border-2 border-border bg-background"
             />
             <span
               aria-hidden="true"
-              className="absolute -bottom-[6px] -left-[6px] size-2.5 rounded-full border-2 border-black bg-background"
+              className="absolute -bottom-[6px] -left-[6px] size-2.5 rounded-full border-2 border-border bg-background"
             />
 
             <div className="text-center">
-              <p className="font-mono text-[7px] font-heading tracking-wider opacity-60">
+              <p className="font-mono text-[7px] font-heading tracking-wider opacity-75">
                 SEAT
               </p>
               <p className="font-heading text-xs leading-tight">
@@ -172,7 +172,7 @@ export function TravelFlipCard({
                   y={0}
                   width={bar.w}
                   height={18}
-                  fill="#111111"
+                  fill="#000000"
                 />
               ))}
             </svg>
