@@ -50,7 +50,7 @@ export function HomeBento({ data }: HomeVariantProps) {
               </div>
               <CardTitle className="text-4xl leading-[1.08] tracking-tight sm:text-5xl">
                 Hey, I am
-                <span className="mt-2 inline-block rounded-base border-2 border-border bg-main px-3 py-1 text-main-foreground shadow-shadow">
+                <span className="mt-2 block w-fit rounded-base border-2 border-border bg-main px-3 py-1 text-main-foreground shadow-shadow">
                   槑囿脑袋.
                 </span>
               </CardTitle>

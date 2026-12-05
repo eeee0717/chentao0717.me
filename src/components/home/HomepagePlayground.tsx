@@ -63,7 +63,7 @@ export function HomepagePlayground({ data }: { data: HomeData }) {
       <div
         role="region"
         aria-label="Homepage prototype switcher"
-        className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-base border-2 border-border bg-secondary-background p-1.5 shadow-shadow"
+        className="fixed bottom-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-base border-2 border-border bg-secondary-background p-1.5 shadow-shadow"
       >
         {VARIANTS.map(({ id, label, icon: Icon }) => {
           const active = variant === id
