@@ -8,6 +8,14 @@ type TerminalTab = 'posts.log' | 'stack.ts'
 
 const TERMINAL_TABS: TerminalTab[] = ['posts.log', 'stack.ts']
 
+const STACK_ENTRIES: Array<{ key: string, items: string[] }> = [
+  { key: 'languages', items: ['TypeScript', 'Rust', 'Go', 'C#', 'Python'] },
+  { key: 'framework', items: ['React', 'React Native', 'Electron'] },
+  { key: 'ai', items: ['Antigravity', 'Codex', 'Multica', 'Magpie'] },
+  { key: 'editor', items: ['Quiet.md', 'Neovim'] },
+  { key: 'tools', items: ['Kitty', 'Tmux', 'Zed', 'VSCode'] },
+]
+
 export function TerminalProfileCard({
   data,
   className,
@@ -115,56 +123,35 @@ export function TerminalProfileCard({
           <div
             aria-hidden={activeTab !== 'stack.ts'}
             className={cn(
-              'col-start-1 row-start-1 space-y-1.5',
+              'col-start-1 row-start-1 space-y-2',
               activeTab === 'stack.ts' ? 'visible' : 'invisible pointer-events-none select-none',
             )}
           >
             <p className="text-[#7ee787]">$ cat stack.ts</p>
-            <div className="space-y-1 pl-1">
+            <div className="space-y-1.5 pl-1">
               <p>
                 <span className="text-[#ff7b72]">export const</span>
                 {' '}
                 <span className="text-[#79c0ff]">stack</span>
                 {' = {'}
               </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">languages</span>
-                : [
-                <span className="text-[#a5d6ff]">"TypeScript"</span>
-                ,
-                {' '}
-                <span className="text-[#a5d6ff]">"Rust"</span>
-                ,
-                {' '}
-                <span className="text-[#a5d6ff]">"C#"</span>
-                ],
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">web</span>
-                : [
-                <span className="text-[#a5d6ff]">"React"</span>
-                ,
-                {' '}
-                <span className="text-[#a5d6ff]">"Astro"</span>
-                ,
-                {' '}
-                <span className="text-[#a5d6ff]">"Tailwind"</span>
-                ],
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">editor</span>
-                :
-                {' '}
-                <span className="text-[#a5d6ff]">"Neovim"</span>
-                ,
-              </p>
-              <p className="pl-3">
-                <span className="text-[#d2a8ff]">edge</span>
-                :
-                {' '}
-                <span className="text-[#a5d6ff]">"Cloudflare Workers"</span>
-                ,
-              </p>
+              {STACK_ENTRIES.map(({ key, items }) => (
+                <p key={key} className="pl-6 -indent-3">
+                  <span className="text-[#d2a8ff]">{key}</span>
+                  : [
+                  {items.map((item, idx) => (
+                    <span key={item}>
+                      {idx > 0 ? ', ' : ''}
+                      <span className="text-[#a5d6ff]">
+                        "
+                        {item}
+                        "
+                      </span>
+                    </span>
+                  ))}
+                  ],
+                </p>
+              ))}
               <p>{'}'}</p>
             </div>
           </div>
