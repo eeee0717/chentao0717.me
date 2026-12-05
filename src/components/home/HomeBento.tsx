@@ -1,6 +1,6 @@
 import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers } from 'lucide-react'
 import { TerminalProfileCard } from '@/components/home/TerminalProfileCard'
-import { TravelPassportDialog } from '@/components/home/TravelPassportDialog'
+import { TravelFlipCard } from '@/components/home/TravelFlipCard'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -40,6 +40,7 @@ function ProjectPill({ project }: { project: OssProject }) {
 export function HomeBento({ data }: HomeVariantProps) {
   const [cherryStudio, ...contribProjects] = OSS_PROJECTS
   const current = data.currentCollection
+  const visitedPlaces = data.footprintGroups.find(group => group.label === 'Visited')?.places ?? []
 
   return (
     <div className="bg-dot-grid flex min-h-0 flex-1 items-center">
@@ -178,10 +179,9 @@ export function HomeBento({ data }: HomeVariantProps) {
                 </a>
               )}
 
-              {data.recentPlaces.length > 0 && (
-                <TravelPassportDialog
-                  recentPlaces={data.recentPlaces}
-                  groups={data.footprintGroups}
+              {visitedPlaces.length > 0 && (
+                <TravelFlipCard
+                  places={visitedPlaces}
                   className={current ? 'sm:col-span-5' : 'sm:col-span-12'}
                 />
               )}
