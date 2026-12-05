@@ -17,6 +17,17 @@ export interface HomeCollectionItem {
   endDate?: string
 }
 
+export interface HomeFootprintPlace {
+  label: string
+  coords?: string
+  current?: boolean
+}
+
+export interface HomeFootprintGroup {
+  label: string
+  places: HomeFootprintPlace[]
+}
+
 export interface HomeData {
   totalPosts: number
   latestPosts: HomePost[]
@@ -27,6 +38,7 @@ export interface HomeData {
   currentCity: string
   featuredCities: string[]
   recentPlaces: string[]
+  footprintGroups: HomeFootprintGroup[]
 }
 
 export interface OssProject {

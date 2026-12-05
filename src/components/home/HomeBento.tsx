@@ -1,5 +1,6 @@
-import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers, MapPin } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers } from 'lucide-react'
 import { TerminalProfileCard } from '@/components/home/TerminalProfileCard'
+import { TravelPassportDialog } from '@/components/home/TravelPassportDialog'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -178,29 +179,11 @@ export function HomeBento({ data }: HomeVariantProps) {
               )}
 
               {data.recentPlaces.length > 0 && (
-                <div
-                  className={cn(
-                    'flex flex-col justify-between rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow',
-                    current ? 'sm:col-span-5' : 'sm:col-span-12',
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="rounded-base border-2 border-border bg-[#05E17A] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
-                      LAST TRIP
-                    </span>
-                    <MapPin className="size-3.5 shrink-0 opacity-75" />
-                  </div>
-                  <div className="mt-1.5 min-w-0">
-                    <p className="truncate text-base font-heading">
-                      {data.recentPlaces[0]}
-                    </p>
-                    {data.recentPlaces.length > 1 && (
-                      <p className="truncate font-mono text-[11px] opacity-70">
-                        {data.recentPlaces.slice(1, 3).join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                <TravelPassportDialog
+                  recentPlaces={data.recentPlaces}
+                  groups={data.footprintGroups}
+                  className={current ? 'sm:col-span-5' : 'sm:col-span-12'}
+                />
               )}
             </div>
           </div>

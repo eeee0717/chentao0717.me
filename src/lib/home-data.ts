@@ -1,5 +1,10 @@
 import { parse as parseYaml } from 'yaml'
-import type { HomeCollectionItem, HomeData, HomePost } from './home-types'
+import type {
+  HomeCollectionItem,
+  HomeData,
+  HomeFootprintGroup,
+  HomePost,
+} from './home-types'
 import collectionsRaw from '@/data/collections.yaml?raw'
 import footprintsRaw from '@/data/footprints.yaml?raw'
 
@@ -16,6 +21,7 @@ interface RawFootprintCategory {
   label: string
   places?: Array<{
     label: string
+    coords?: string
     current?: boolean
   }>
 }
@@ -102,23 +108,43 @@ function loadFootprints(): {
   currentCity: string
   featuredCities: string[]
   recentPlaces: string[]
+  footprintGroups: HomeFootprintGroup[]
 } {
   const categories = (parseYaml(footprintsRaw) ?? []) as RawFootprintCategory[]
   const visited = categories.find(c => c.label === 'Visited')?.places ?? []
   const residence = categories.find(c => c.label === 'Residence')?.places ?? []
+
+  const footprintGroups: HomeFootprintGroup[] = categories.map((category) => {
+    const places = (category.places ?? []).map(place => ({
+      label: place.label,
+      coords: place.coords ? String(place.coords) : undefined,
+      current: Boolean(place.current),
+    }))
+    return {
+      label: category.label,
+      places: category.label === 'Visited' ? [...places].reverse() : places,
+    }
+  })
 
   return {
     totalPlaces: visited.length + residence.length,
     currentCity: 'Hangzhou',
     featuredCities: visited.slice(0, 12).map(place => place.label),
     recentPlaces: [...visited].reverse().map(place => place.label),
+    footprintGroups,
   }
 }
 
 export function getHomeData(): HomeData {
   const { totalPosts, latestPosts } = loadLatestPosts()
   const { totalCollections, latestCollections, currentCollection } = loadLatestCollections()
-  const { totalPlaces, currentCity, featuredCities, recentPlaces } = loadFootprints()
+  const {
+    totalPlaces,
+    currentCity,
+    featuredCities,
+    recentPlaces,
+    footprintGroups,
+  } = loadFootprints()
 
   return {
     totalPosts,
@@ -130,5 +156,6 @@ export function getHomeData(): HomeData {
     currentCity,
     featuredCities,
     recentPlaces,
+    footprintGroups,
   }
 }
