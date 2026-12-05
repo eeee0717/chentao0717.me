@@ -1,8 +1,11 @@
 ---
-import { StarterShowcase } from '@/components/StarterShowcase'
+import { HomepagePlayground } from '@/components/home/HomepagePlayground'
 import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getHomeData } from '@/lib/home-data'
+
+const homeData = getHomeData()
 ---
 
-<BaseLayout>
-  <StarterShowcase client:load />
+<BaseLayout title="槑囿脑袋 · Homepage Prototypes">
+  <HomepagePlayground client:load data={homeData} />
 </BaseLayout>

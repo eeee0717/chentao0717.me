@@ -1,0 +1,119 @@
+import { parse as parseYaml } from 'yaml'
+import type { HomeCollectionItem, HomeData, HomePost } from './home-types'
+import collectionsRaw from '@/data/collections.yaml?raw'
+import footprintsRaw from '@/data/footprints.yaml?raw'
+
+interface RawCollectionItem {
+  name: string
+  cover: string
+  status?: 'completed' | 'in_progress' | 'wishlist'
+  start_date?: string
+  end_date?: string
+  rating?: number
+}
+
+interface RawFootprintCategory {
+  label: string
+  places?: Array<{
+    label: string
+    current?: boolean
+  }>
+}
+
+const rawPosts = import.meta.glob('/pages/posts/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
+function parseFrontmatter(markdown: string): Record<string, unknown> {
+  const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+  if (!match)
+    return {}
+  const parsed = parseYaml(match[1])
+  return (parsed && typeof parsed === 'object') ? (parsed as Record<string, unknown>) : {}
+}
+
+function loadLatestPosts(): { totalPosts: number, latestPosts: HomePost[] } {
+  const published: HomePost[] = []
+
+  for (const [filePath, raw] of Object.entries(rawPosts)) {
+    const fileName = filePath.split('/').pop() ?? filePath
+    if (fileName === 'index.md')
+      continue
+
+    const data = parseFrontmatter(raw)
+    if (data.draft || !data.date)
+      continue
+
+    published.push({
+      postId: String(data.postId ?? fileName.replace(/\.md$/, '')),
+      title: String(data.title ?? fileName),
+      date: new Date(String(data.date)).toISOString(),
+      duration: data.duration ? String(data.duration) : undefined,
+      lang: data.lang ? String(data.lang) : undefined,
+      summary: data.summary ? String(data.summary) : undefined,
+    })
+  }
+
+  published.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+
+  return {
+    totalPosts: published.length,
+    latestPosts: published.slice(0, 4),
+  }
+}
+
+function loadLatestCollections(): { totalCollections: number, latestCollections: HomeCollectionItem[] } {
+  const parsed = (parseYaml(collectionsRaw) ?? {}) as Record<string, RawCollectionItem[]>
+  const years = Object.keys(parsed).sort((a, b) => Number(b) - Number(a))
+  const flattened: HomeCollectionItem[] = []
+
+  for (const year of years) {
+    const items = [...(parsed[year] ?? [])].reverse()
+    for (const item of items) {
+      flattened.push({
+        year,
+        name: item.name.replaceAll('_', ' '),
+        cover: item.cover,
+        status: item.status,
+        rating: item.rating,
+        startDate: item.start_date,
+        endDate: item.end_date,
+      })
+    }
+  }
+
+  return {
+    totalCollections: flattened.length,
+    latestCollections: flattened.slice(0, 4),
+  }
+}
+
+function loadFootprints(): { totalPlaces: number, currentCity: string, featuredCities: string[] } {
+  const categories = (parseYaml(footprintsRaw) ?? []) as RawFootprintCategory[]
+  const visited = categories.find(c => c.label === 'Visited')?.places ?? []
+  const residence = categories.find(c => c.label === 'Residence')?.places ?? []
+
+  return {
+    totalPlaces: visited.length + residence.length,
+    currentCity: 'Hangzhou',
+    featuredCities: visited.slice(0, 12).map(place => place.label),
+  }
+}
+
+export function getHomeData(): HomeData {
+  const { totalPosts, latestPosts } = loadLatestPosts()
+  const { totalCollections, latestCollections } = loadLatestCollections()
+  const { totalPlaces, currentCity, featuredCities } = loadFootprints()
+
+  return {
+    totalPosts,
+    latestPosts,
+    totalCollections,
+    latestCollections,
+    totalPlaces,
+    currentCity,
+    featuredCities,
+  }
+}

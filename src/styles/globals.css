@@ -24,6 +24,8 @@
     --radius-base: 5px;
     --font-weight-base: 500;
     --font-weight-heading: 700;
+    --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-serif: 'Source Serif 4 Variable', 'Noto Serif SC Variable', Georgia, serif;
     --shadow-shadow: var(--shadow);
     --animate-marquee: marquee 5s linear infinite;
     --animate-marquee2: marquee2 5s linear infinite;
@@ -112,4 +114,28 @@
   .scrollbar {
     scrollbar-color: var(--sb-thumb-color) var(--sb-track-color);
     }
+}
+
+.bg-dot-grid {
+  background-color: var(--background);
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.18) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+}
+
+.dark .bg-dot-grid {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.14) 1.25px, transparent 1.25px);
+}
+
+.bg-graph-grid {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(to right, rgb(0 0 0 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .bg-graph-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.08) 1px, transparent 1px);
 }
