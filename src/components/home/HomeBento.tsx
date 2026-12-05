@@ -150,16 +150,16 @@ export function HomeBento({ data }: HomeVariantProps) {
                   onClick={event => event.preventDefault()}
                   title="Collections 页面将在 Phase 2 迁移"
                   className={cn(
-                    'group flex items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none',
-                    data.recentPlaces.length ? 'sm:col-span-7' : 'sm:col-span-12',
+                    'group flex items-center gap-2.5 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none',
+                    visitedPlaces.length ? 'sm:col-span-6' : 'sm:col-span-12',
                   )}
                 >
                   <img
                     src={current.cover}
                     alt={current.name}
-                    width={44}
-                    height={60}
-                    className="h-[60px] w-[44px] shrink-0 rounded-base border-2 border-border object-cover"
+                    width={40}
+                    height={56}
+                    className="h-[56px] w-[40px] shrink-0 rounded-base border-2 border-border object-cover"
                   />
                   <div className="min-w-0 flex-1 space-y-1">
                     <span className="inline-block rounded-base border-2 border-border bg-[#FACC00] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
@@ -181,8 +181,9 @@ export function HomeBento({ data }: HomeVariantProps) {
 
               {visitedPlaces.length > 0 && (
                 <TravelFlipCard
-                  places={visitedPlaces}
-                  className={current ? 'sm:col-span-5' : 'sm:col-span-12'}
+                  place={visitedPlaces[0]}
+                  tripNumber={visitedPlaces.length}
+                  className={current ? 'sm:col-span-6' : 'sm:col-span-12'}
                 />
               )}
             </div>
