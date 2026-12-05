@@ -26,6 +26,7 @@ export interface HomeData {
   totalPlaces: number
   currentCity: string
   featuredCities: string[]
+  recentPlaces: string[]
 }
 
 export interface OssProject {

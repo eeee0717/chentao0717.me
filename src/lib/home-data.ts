@@ -97,7 +97,12 @@ function loadLatestCollections(): {
   }
 }
 
-function loadFootprints(): { totalPlaces: number, currentCity: string, featuredCities: string[] } {
+function loadFootprints(): {
+  totalPlaces: number
+  currentCity: string
+  featuredCities: string[]
+  recentPlaces: string[]
+} {
   const categories = (parseYaml(footprintsRaw) ?? []) as RawFootprintCategory[]
   const visited = categories.find(c => c.label === 'Visited')?.places ?? []
   const residence = categories.find(c => c.label === 'Residence')?.places ?? []
@@ -106,13 +111,14 @@ function loadFootprints(): { totalPlaces: number, currentCity: string, featuredC
     totalPlaces: visited.length + residence.length,
     currentCity: 'Hangzhou',
     featuredCities: visited.slice(0, 12).map(place => place.label),
+    recentPlaces: [...visited].reverse().map(place => place.label),
   }
 }
 
 export function getHomeData(): HomeData {
   const { totalPosts, latestPosts } = loadLatestPosts()
   const { totalCollections, latestCollections, currentCollection } = loadLatestCollections()
-  const { totalPlaces, currentCity, featuredCities } = loadFootprints()
+  const { totalPlaces, currentCity, featuredCities, recentPlaces } = loadFootprints()
 
   return {
     totalPosts,
@@ -123,5 +129,6 @@ export function getHomeData(): HomeData {
     totalPlaces,
     currentCity,
     featuredCities,
+    recentPlaces,
   }
 }

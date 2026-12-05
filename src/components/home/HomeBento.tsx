@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers, MapPin } from 'lucide-react'
 import { TerminalProfileCard } from '@/components/home/TerminalProfileCard'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/card'
 import type { HomeData, OssProject } from '@/lib/home-types'
 import { OSS_PROJECTS, SOCIAL_LINKS } from '@/lib/home-types'
+import { cn } from '@/lib/utils'
 
 interface HomeVariantProps {
   data: HomeData
@@ -140,40 +141,68 @@ export function HomeBento({ data }: HomeVariantProps) {
           <div className="flex flex-col gap-4 lg:col-span-5">
             <TerminalProfileCard data={data} />
 
-            {current && (
-              <a
-                href="/collections"
-                onClick={event => event.preventDefault()}
-                title="Collections 页面将在 Phase 2 迁移"
-                className="group flex items-center gap-3.5 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-              >
-                <img
-                  src={current.cover}
-                  alt={current.name}
-                  width={48}
-                  height={64}
-                  className="h-16 w-12 shrink-0 rounded-base border-2 border-border object-cover"
-                />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-base border-2 border-border bg-[#FACC00] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
+            <div className="grid grid-cols-1 items-stretch gap-3.5 sm:grid-cols-12">
+              {current && (
+                <a
+                  href="/collections"
+                  onClick={event => event.preventDefault()}
+                  title="Collections 页面将在 Phase 2 迁移"
+                  className={cn(
+                    'group flex items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none',
+                    data.recentPlaces.length ? 'sm:col-span-7' : 'sm:col-span-12',
+                  )}
+                >
+                  <img
+                    src={current.cover}
+                    alt={current.name}
+                    width={44}
+                    height={60}
+                    className="h-[60px] w-[44px] shrink-0 rounded-base border-2 border-border object-cover"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="inline-block rounded-base border-2 border-border bg-[#FACC00] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
                       IN PROGRESS
                     </span>
+                    <p className="truncate text-sm font-heading group-hover:underline" title={current.name}>
+                      {current.name}
+                    </p>
                     {current.startDate && (
-                      <span className="font-mono text-[11px] opacity-70">
+                      <p className="truncate font-mono text-[11px] opacity-70">
                         since
                         {' '}
                         {current.startDate}
-                      </span>
+                      </p>
                     )}
                   </div>
-                  <p className="truncate text-base font-heading group-hover:underline">
-                    {current.name}
-                  </p>
+                </a>
+              )}
+
+              {data.recentPlaces.length > 0 && (
+                <div
+                  className={cn(
+                    'flex flex-col justify-between rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow',
+                    current ? 'sm:col-span-5' : 'sm:col-span-12',
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="rounded-base border-2 border-border bg-[#05E17A] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
+                      LAST TRIP
+                    </span>
+                    <MapPin className="size-3.5 shrink-0 opacity-75" />
+                  </div>
+                  <div className="mt-1.5 min-w-0">
+                    <p className="truncate text-base font-heading">
+                      {data.recentPlaces[0]}
+                    </p>
+                    {data.recentPlaces.length > 1 && (
+                      <p className="truncate font-mono text-[11px] opacity-70">
+                        {data.recentPlaces.slice(1, 3).join(' · ')}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <ArrowUpRight className="size-4 shrink-0 opacity-75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </section>
