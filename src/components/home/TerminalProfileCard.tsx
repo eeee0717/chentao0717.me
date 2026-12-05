@@ -104,7 +104,7 @@ export function TerminalProfileCard({
                     {post.title}
                   </span>
                   <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-white/60">
-                    <span>{formatDate(post.date, false)}</span>
+                    <span>{formatDate(post.date.slice(0, 10), false)}</span>
                     <ArrowUpRight className="size-3.5 text-[#7ee787]" />
                   </div>
                 </a>
