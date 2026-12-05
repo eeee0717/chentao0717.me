@@ -10,7 +10,7 @@ interface NavBarProps {
 }
 
 const NAV_ITEMS = [
-  { label: 'Blog', href: '/posts' },
+  { label: 'Blogs', href: '/posts' },
   { label: 'Projects', href: '/projects' },
   { label: 'Collections', href: '/collections' },
   { label: 'Photos', href: '/photos' },

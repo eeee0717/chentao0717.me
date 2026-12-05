@@ -83,10 +83,10 @@ export function HomeBento({ data }: HomeVariantProps) {
                 <Button
                   size="sm"
                   onClick={event => event.preventDefault()}
-                  title="Blog 将在 Phase 1 迁移"
+                  title="Blogs 将在 Phase 1 迁移"
                 >
                   <BookOpen />
-                  Blog
+                  Blogs
                 </Button>
                 <Button
                   size="sm"
