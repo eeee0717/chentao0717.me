@@ -60,7 +60,7 @@ function loadLatestPosts(): { totalPosts: number, latestPosts: HomePost[] } {
 
   return {
     totalPosts: published.length,
-    latestPosts: published.slice(0, 4),
+    latestPosts: published.slice(0, 6),
   }
 }
 

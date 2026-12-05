@@ -86,7 +86,10 @@ export function TerminalProfileCard({
               activeTab === 'posts.log' ? 'visible' : 'invisible pointer-events-none select-none',
             )}
           >
-            <p className="text-[#7ee787]">$ ls -t posts/ | head -4</p>
+            <p className="text-[#7ee787]">
+              $ ls -t posts/ | head -
+              {data.latestPosts.length}
+            </p>
             <div className="space-y-1.5">
               {data.latestPosts.map(post => (
                 <a
