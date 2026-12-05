@@ -1,12 +1,12 @@
 import type { MouseEvent } from 'react'
 import { LayoutGrid, Moon, Newspaper, Sparkles, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { HomeData } from '@/lib/home-types'
 import { HomeBento } from '@/components/home/variants/HomeBento'
 import { HomeEditorial } from '@/components/home/variants/HomeEditorial'
 import { HomeFocused } from '@/components/home/variants/HomeFocused'
 import { NavBar } from '@/components/layout/NavBar'
 import { Button } from '@/components/ui/button'
+import type { HomeData } from '@/lib/home-types'
 import { cn } from '@/lib/utils'
 import { getStoredTheme, toggleThemeWithTransition } from '@/logics'
 
@@ -18,7 +18,7 @@ const VARIANTS: Array<{
   icon: typeof LayoutGrid
 }> = [
   { id: 'bento', label: 'V1 · Bento', icon: LayoutGrid },
-  { id: 'editorial', label: 'V2 · Editorial', icon: Newspaper },
+  { id: 'editorial', label: 'V2 · Poster', icon: Newspaper },
   { id: 'focused', label: 'V3 · Focused', icon: Sparkles },
 ]
 
@@ -42,7 +42,6 @@ export function HomepagePlayground({ data }: { data: HomeData }) {
     const url = new URL(window.location.href)
     url.searchParams.set('v', next)
     window.history.replaceState({}, '', url.toString())
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function handleToggleTheme(event: MouseEvent<HTMLButtonElement>) {
@@ -51,53 +50,61 @@ export function HomepagePlayground({ data }: { data: HomeData }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <NavBar isDark={isDark} onToggleTheme={handleToggleTheme} />
 
-      <main className="flex-1">
+      <main className="flex min-h-0 flex-1 flex-col">
         {variant === 'bento' && <HomeBento data={data} />}
         {variant === 'editorial' && <HomeEditorial data={data} />}
         {variant === 'focused' && <HomeFocused data={data} />}
       </main>
 
-      <div
+      <footer
         role="region"
         aria-label="Homepage prototype switcher"
-        className="fixed bottom-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-base border-2 border-border bg-secondary-background p-1.5 shadow-shadow"
+        className="shrink-0 border-t-2 border-border bg-secondary-background px-4 py-2 sm:px-6"
       >
-        {VARIANTS.map(({ id, label, icon: Icon }) => {
-          const active = variant === id
-          return (
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-xs opacity-75">
+            CC BY-NC-SA 4.0 · chentao0717.cn
+          </span>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {VARIANTS.map(({ id, label, icon: Icon }) => {
+              const active = variant === id
+              return (
+                <Button
+                  key={id}
+                  size="xs"
+                  variant={active ? 'default' : 'neutral'}
+                  onClick={() => selectVariant(id)}
+                  aria-pressed={active}
+                  className={cn(
+                    'font-mono',
+                    !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                  <span>{label}</span>
+                </Button>
+              )
+            })}
+
+            <div className="mx-0.5 h-5 w-0.5 bg-border" aria-hidden="true" />
+
             <Button
-              key={id}
-              size="sm"
-              variant={active ? 'default' : 'neutral'}
-              onClick={() => selectVariant(id)}
-              aria-pressed={active}
-              className={cn(
-                'h-8 px-3 text-xs font-mono',
-                !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-              )}
+              size="icon-xs"
+              variant="neutral"
+              onClick={handleToggleTheme}
+              aria-label="Toggle color theme"
+              title={isDark ? 'Switch to Light' : 'Switch to Dark'}
+              className="shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background"
             >
-              <Icon className="size-3.5" />
-              <span>{label}</span>
+              {isDark ? <Sun /> : <Moon />}
             </Button>
-          )
-        })}
-
-        <div className="mx-0.5 h-6 w-0.5 bg-border" aria-hidden="true" />
-
-        <Button
-          size="icon-xs"
-          variant="neutral"
-          onClick={handleToggleTheme}
-          aria-label="Toggle color theme"
-          title={isDark ? 'Switch to Light' : 'Switch to Dark'}
-          className="shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background"
-        >
-          {isDark ? <Sun /> : <Moon />}
-        </Button>
-      </div>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }
