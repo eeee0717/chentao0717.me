@@ -11,26 +11,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { PostSummary } from '@/lib/post-types'
-import type {
-  SocialCardMode,
-  SocialCardTemplateId,
-  SocialCardThemeId,
-} from '@/lib/social-card-theme'
 import {
   SOCIAL_CARD_HEIGHT,
-  SOCIAL_CARD_TEMPLATES,
-  SOCIAL_CARD_THEME_LIST,
   SOCIAL_CARD_WIDTH,
 } from '@/lib/social-card-theme'
-import { cn } from '@/lib/utils'
 
 const SITE_ORIGIN = 'https://chentao0717.cn'
 
 export function ShareCardDialog({ post }: { post: PostSummary }) {
   const [open, setOpen] = useState(false)
-  const [template, setTemplate] = useState<SocialCardTemplateId>('ticket')
-  const [theme, setTheme] = useState<SocialCardThemeId>('electric')
-  const [mode, setMode] = useState<SocialCardMode>('share')
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [copied, setCopied] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -103,7 +92,7 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
         },
       })
       const link = document.createElement('a')
-      link.download = `${post.postId}-${template}-${mode}-${theme}.png`
+      link.download = `${post.postId}-share.png`
       link.href = dataUrl
       link.click()
     }
@@ -137,93 +126,16 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-[calc(100%-2rem)] bg-secondary-background p-4 sm:max-w-3xl sm:p-5">
+        <DialogContent className="max-w-[calc(100%-2rem)] bg-secondary-background p-4 sm:max-w-3xl sm:p-6">
           <DialogTitle className="font-mono text-sm">
             SHARE POSTER // #
             {post.postId}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Social share poster and Open Graph preview for
+            Social share poster for
             {' '}
             {post.title}
           </DialogDescription>
-
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Poster layout template">
-              {SOCIAL_CARD_TEMPLATES.map((item) => {
-                const active = template === item.id
-                return (
-                  <Button
-                    key={item.id}
-                    size="xs"
-                    variant={active ? 'default' : 'neutral'}
-                    onClick={() => setTemplate(item.id)}
-                    aria-pressed={active}
-                    className={cn(
-                      'font-mono',
-                      !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-                    )}
-                  >
-                    {item.label}
-                  </Button>
-                )
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Poster theme">
-                {SOCIAL_CARD_THEME_LIST.map((item) => {
-                  const active = theme === item.id
-                  return (
-                    <Button
-                      key={item.id}
-                      size="xs"
-                      variant={active ? 'default' : 'neutral'}
-                      onClick={() => setTheme(item.id)}
-                      aria-pressed={active}
-                      className={cn(
-                        'font-mono',
-                        !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-                      )}
-                    >
-                      <span
-                        className="size-3 rounded-full border-2 border-border"
-                        style={{ backgroundColor: item.swatch }}
-                        aria-hidden="true"
-                      />
-                      <span>{item.label}</span>
-                    </Button>
-                  )
-                })}
-              </div>
-
-              <div className="flex items-center gap-1.5" role="group" aria-label="Poster mode">
-                {(
-                  [
-                    { id: 'share', label: 'Share Card' },
-                    { id: 'og', label: 'OG Preview' },
-                  ] as const
-                ).map((item) => {
-                  const active = mode === item.id
-                  return (
-                    <Button
-                      key={item.id}
-                      size="xs"
-                      variant={active ? 'default' : 'neutral'}
-                      onClick={() => setMode(item.id)}
-                      aria-pressed={active}
-                      className={cn(
-                        'font-mono',
-                        !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-                      )}
-                    >
-                      {item.label}
-                    </Button>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
 
           <div
             ref={setPreviewNode}
@@ -241,9 +153,7 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
               <SocialCard
                 cardRef={cardRef}
                 post={post}
-                template={template}
-                theme={theme}
-                mode={mode}
+                mode="share"
                 qrDataUrl={qrDataUrl}
               />
             </div>
