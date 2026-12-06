@@ -6,7 +6,6 @@
     "dev": "node script/generate-post-ids.mjs && astro dev --port 3333",
     "build": "node script/generate-post-ids.mjs && tsx script/generate-og.ts && astro build",
     "preview": "astro preview",
-    "cf:dev": "astro build && wrangler dev",
     "check": "astro check",
     "lint": "eslint .",
     "post:ids": "node script/generate-post-ids.mjs",
@@ -16,7 +15,6 @@
     "og": "tsx script/generate-og.ts"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "latest",
     "@astrojs/mdx": "latest",
     "@astrojs/react": "latest",
     "@astrojs/rss": "^4.0.20",
@@ -40,7 +38,6 @@
   "devDependencies": {
     "@antfu/eslint-config": "^2.17.0",
     "@astrojs/check": "latest",
-    "@cloudflare/workers-types": "^4.20251225.0",
     "@types/node": "latest",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
@@ -54,8 +51,7 @@
     "sharp": "^0.34.5",
     "simple-git-hooks": "^2.11.1",
     "tsx": "^4.21.0",
-    "typescript": "^5.4.5",
-    "wrangler": "latest"
+    "typescript": "^5.4.5"
   },
   "simple-git-hooks": {
     "pre-commit": "npx tsx script/generate-ai-summary.ts && npx tsx script/check-private.ts && pnpm lint-staged"

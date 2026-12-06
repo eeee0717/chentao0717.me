@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 
 ## Project Overview
 
-Personal website/blog for **槑囿脑袋** built with **Astro 7 (`output: 'static'`) + React 19 (`@astrojs/react`) + Tailwind CSS v4 + `@astrojs/cloudflare`** in a **Neobrutalism** design system (`neobrutalism.dev` components built on `@base-ui/react`).
+Personal website/blog for **槑囿脑袋** built with **Astro 7 (`output: 'static'`) + React 19 (`@astrojs/react`) + Tailwind CSS v4** and deployed as a pure static site on **Cloudflare Pages** in a **Neobrutalism** design system (`neobrutalism.dev` components built on `@base-ui/react`).
 
 - **Live site**: https://chentao0717.cn
 
@@ -21,7 +21,6 @@ Personal website/blog for **槑囿脑袋** built with **Astro 7 (`output: 'stati
 - `/friends` ([src/pages/friends.astro](src/pages/friends.astro)) — Friend links from `src/data/friendships.yaml` (`/friendship` redirects to `/friends`)
 - `/404` ([src/pages/404.astro](src/pages/404.astro)) — Custom 404 page
 - `/rss.xml` ([src/pages/rss.xml.ts](src/pages/rss.xml.ts)) & `/sitemap-index.xml` — Static RSS feed (`@astrojs/rss`) and XML sitemap (`@astrojs/sitemap`)
-- `/api/health` ([src/pages/api/health.ts](src/pages/api/health.ts)) — On-demand Cloudflare Workers endpoint (`export const prerender = false`)
 
 ### Content & Data Sources
 
@@ -41,10 +40,11 @@ Configured in `astro.config.mjs`:
 - **Rehype**: `rehype-typography` (`src/plugins/rehype-typography.ts`) applies Chinese spacing/punctuation normalization and adds `target="_blank" rel="noopener noreferrer"` on external links
 - **Syntax Highlighting**: Shiki dual theme (`vitesse-light` / `vitesse-dark`) styled in `src/styles/prose.css` with interactive Copy buttons in `PostDetailShell`
 
-### Cloudflare Workers Constraints
+### Cloudflare Pages Deployment
 
-- `@astrojs/cloudflare` v14 defaults `prerenderEnvironment` to `'workerd'`.
-- Do **not** use `node:fs` in `src/lib/*` data loaders or Astro pages; read local files with Vite `?raw` / `import.meta.glob` imports or Astro Content Layer `glob()`.
+- Pure static build output directly into `dist/` (`.node-version` pins Node `24` to satisfy Astro 7's `>=22.23.4` requirement).
+- `public/_redirects` handles `/friendship` -> `/friends` (301) and `public/_headers` sets immutable caching for `/_astro/*`.
+- Do **not** use `node:fs` in `src/lib/*` data loaders or Astro pages during runtime/SSR islands; read local files with Vite `?raw` / `import.meta.glob` imports or Astro Content Layer `glob()`.
 
 ### Styling & Theme
 
@@ -64,8 +64,8 @@ pnpm check
 # Production build (output in dist/)
 pnpm build
 
-# Local Cloudflare Workers preview (build + wrangler dev)
-pnpm cf:dev
+# Local static preview of built dist/
+pnpm preview
 
 # ESLint check
 pnpm lint

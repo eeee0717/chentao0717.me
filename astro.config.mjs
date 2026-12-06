@@ -1,4 +1,3 @@
-import cloudflare from '@astrojs/cloudflare'
 import mdx from '@astrojs/mdx'
 import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
@@ -13,7 +12,6 @@ export default defineConfig({
   redirects: {
     '/friendship': '/friends',
   },
-  adapter: cloudflare(),
   integrations: [react(), mdx(), sitemap()],
   vite: {
     plugins: [tailwindcss()],
