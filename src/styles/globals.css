@@ -62,39 +62,26 @@
 }
 
 @layer base {
+  html,
+  body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
   body {
     font-weight: var(--font-weight-base);
     background-color: var(--background);
     color: var(--foreground);
-    }
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-weight: var(--font-weight-heading);
-    }
-}
-  body, .scrollbar {
-    --sb-track-color: #ffffff;
-    --sb-thumb-color: #000000;
-}
-
-  .dark body,
-  .dark .scrollbar {
-    --sb-track-color: #1f2430;
-    --sb-thumb-color: #e6e6e6;
-}
-  .scrollbar::-webkit-scrollbar {
-    width: 16px;
-}
-  .scrollbar::-webkit-scrollbar-track {
-    background: var(--sb-track-color);
-}
-  .scrollbar::-webkit-scrollbar-thumb {
-    background: var(--sb-thumb-color);
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .scrollbar {
-    scrollbar-color: var(--sb-thumb-color) var(--sb-track-color);
-    }
+  }
 }
 
 .bg-dot-grid {
