@@ -2,7 +2,7 @@ import { toPng } from 'html-to-image'
 import { Check, Copy, Download, Share2 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useEffect, useRef, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
+import { SocialCard } from '@/components/posts/SocialCard'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,15 +11,26 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { PostSummary } from '@/lib/post-types'
-import { formatPostDate } from '@/lib/post-types'
+import type { SocialCardMode, SocialCardThemeId } from '@/lib/social-card-theme'
+import {
+  SOCIAL_CARD_HEIGHT,
+  SOCIAL_CARD_THEME_LIST,
+  SOCIAL_CARD_WIDTH,
+} from '@/lib/social-card-theme'
+import { cn } from '@/lib/utils'
 
 const SITE_ORIGIN = 'https://chentao0717.cn'
 
 export function ShareCardDialog({ post }: { post: PostSummary }) {
   const [open, setOpen] = useState(false)
+  const [theme, setTheme] = useState<SocialCardThemeId>('electric')
+  const [mode, setMode] = useState<SocialCardMode>('share')
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [copied, setCopied] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [previewNode, setPreviewNode] = useState<HTMLDivElement | null>(null)
+  const [previewWidth, setPreviewWidth] = useState(640)
+
   const cardRef = useRef<HTMLDivElement | null>(null)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -33,7 +44,7 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
     QRCode.toDataURL(shareUrl, {
       errorCorrectionLevel: 'M',
       margin: 1,
-      width: 160,
+      width: 240,
     })
       .then((url) => {
         if (!cancelled)
@@ -45,6 +56,22 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
       cancelled = true
     }
   }, [open, shareUrl])
+
+  useEffect(() => {
+    if (!previewNode)
+      return
+
+    const updateWidth = () => {
+      const nextWidth = previewNode.clientWidth
+      if (nextWidth > 0)
+        setPreviewWidth(nextWidth)
+    }
+
+    updateWidth()
+    const observer = new ResizeObserver(updateWidth)
+    observer.observe(previewNode)
+    return () => observer.disconnect()
+  }, [previewNode])
 
   useEffect(() => {
     return () => {
@@ -60,11 +87,17 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
     setSaving(true)
     try {
       const dataUrl = await toPng(cardRef.current, {
+        width: SOCIAL_CARD_WIDTH,
+        height: SOCIAL_CARD_HEIGHT,
         pixelRatio: 2,
         cacheBust: true,
+        style: {
+          transform: 'none',
+          margin: '0',
+        },
       })
       const link = document.createElement('a')
-      link.download = `${post.postId}-share.png`
+      link.download = `${post.postId}-${mode}-${theme}.png`
       link.href = dataUrl
       link.click()
     }
@@ -83,6 +116,8 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
     }, 1500)
   }
 
+  const scale = previewWidth / SOCIAL_CARD_WIDTH
+
   return (
     <>
       <Button
@@ -96,96 +131,118 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-[calc(100%-2rem)] bg-secondary-background p-5 sm:max-w-xl sm:p-6">
+        <DialogContent className="max-w-[calc(100%-2rem)] bg-secondary-background p-4 sm:max-w-3xl sm:p-6">
           <DialogTitle className="font-mono text-sm">
-            SHARE CARD //
-            {' '}
+            SHARE POSTER // #
             {post.postId}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Share card preview for
+            Social share poster and Open Graph preview for
             {' '}
             {post.title}
           </DialogDescription>
 
-          <div
-            ref={cardRef}
-            className="rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/avatar.png"
-                  alt="槑囿脑袋"
-                  width={48}
-                  height={48}
-                  className="size-12 shrink-0 rounded-base border-2 border-border bg-background object-cover"
-                />
-                <div>
-                  <p className="text-base font-heading">槑囿脑袋</p>
-                  <p className="font-mono text-xs opacity-65">chentao0717.cn</p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-                <Badge className="bg-main text-main-foreground">
-                  {formatPostDate(post.dateStr)}
-                </Badge>
-                {post.duration && (
-                  <Badge variant="neutral">
-                    {post.duration}
-                  </Badge>
-                )}
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Poster theme">
+              {SOCIAL_CARD_THEME_LIST.map((item) => {
+                const active = theme === item.id
+                return (
+                  <Button
+                    key={item.id}
+                    size="xs"
+                    variant={active ? 'default' : 'neutral'}
+                    onClick={() => setTheme(item.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      'font-mono',
+                      !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
+                    )}
+                  >
+                    <span
+                      className="size-3 rounded-full border-2 border-border"
+                      style={{ backgroundColor: item.swatch }}
+                      aria-hidden="true"
+                    />
+                    <span>{item.label}</span>
+                  </Button>
+                )
+              })}
             </div>
 
-            <div className="my-5 space-y-2.5">
-              <h3 className="text-xl leading-snug font-heading sm:text-2xl">
-                {post.title}
-              </h3>
-              {post.summary && (
-                <p className="line-clamp-3 text-sm leading-relaxed opacity-80">
-                  {post.summary}
-                </p>
-              )}
-            </div>
-
-            <div className="flex items-end justify-between gap-4 border-t-2 border-border pt-3.5">
-              <div className="space-y-1 font-mono text-xs">
-                <p className="font-heading opacity-85">Powered by Astro &amp; React</p>
-                <p className="opacity-65">扫码阅读原文</p>
-              </div>
-              {qrDataUrl && (
-                <img
-                  src={qrDataUrl}
-                  alt={`QR code for ${shareUrl}`}
-                  width={80}
-                  height={80}
-                  className="size-20 shrink-0 rounded-base border-2 border-border bg-white p-1"
-                />
-              )}
+            <div className="flex items-center gap-1.5" role="group" aria-label="Poster mode">
+              {(
+                [
+                  { id: 'share', label: 'Share Card' },
+                  { id: 'og', label: 'OG Preview' },
+                ] as const
+              ).map((item) => {
+                const active = mode === item.id
+                return (
+                  <Button
+                    key={item.id}
+                    size="xs"
+                    variant={active ? 'default' : 'neutral'}
+                    onClick={() => setMode(item.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      'font-mono',
+                      !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
+                    )}
+                  >
+                    {item.label}
+                  </Button>
+                )
+              })}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5">
-            <Button
-              size="sm"
-              variant="neutral"
-              onClick={handleCopyLink}
-              className="font-mono"
+          <div
+            ref={setPreviewNode}
+            className="relative w-full overflow-hidden rounded-base border-2 border-border bg-background shadow-shadow"
+            style={{ aspectRatio: '1200 / 630' }}
+          >
+            <div
+              className="origin-top-left"
+              style={{
+                width: SOCIAL_CARD_WIDTH,
+                height: SOCIAL_CARD_HEIGHT,
+                transform: `scale(${scale})`,
+              }}
             >
-              {copied ? <Check /> : <Copy />}
-              {copied ? 'Copied!' : 'Copy Link'}
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleSavePng}
-              disabled={saving}
-              className="font-mono"
-            >
-              <Download />
-              {saving ? 'Saving...' : 'Save PNG'}
-            </Button>
+              <SocialCard
+                cardRef={cardRef}
+                post={post}
+                theme={theme}
+                mode={mode}
+                qrDataUrl={qrDataUrl}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono text-xs opacity-65">
+              1200×630 · 2x PNG
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                size="sm"
+                variant="neutral"
+                onClick={handleCopyLink}
+                className="font-mono"
+              >
+                {copied ? <Check /> : <Copy />}
+                {copied ? 'Copied!' : 'Copy Link'}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSavePng}
+                disabled={saving}
+                className="font-mono"
+              >
+                <Download />
+                {saving ? 'Saving...' : 'Save PNG'}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
