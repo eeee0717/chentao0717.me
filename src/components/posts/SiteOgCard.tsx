@@ -49,12 +49,30 @@ const BARCODE_BARS = [
   { x: 233, w: 7 },
 ]
 
+export interface SiteOgCollection {
+  name: string
+  coverDataUri?: string
+  startDate?: string
+  isInProgress: boolean
+}
+
+export interface SiteOgTrip {
+  label: string
+  code: string
+  coords?: string
+  tripNumber: number
+}
+
 export function SiteOgCard({
   avatarSrc = '/avatar.png',
   projectIcons,
+  currentCollection,
+  latestTrip,
 }: {
   avatarSrc?: string
   projectIcons?: Record<string, string>
+  currentCollection?: SiteOgCollection
+  latestTrip?: SiteOgTrip
 }) {
   const tokens = SOCIAL_CARD_THEME
   const [cherryStudio, ...contribProjects] = OSS_PROJECTS
@@ -333,7 +351,7 @@ export function SiteOgCard({
               backgroundColor: tokens.railBg,
               color: tokens.railText,
               borderLeft: `4px dashed ${tokens.border}`,
-              padding: '28px 26px',
+              padding: '20px 20px 18px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -344,21 +362,111 @@ export function SiteOgCard({
             <span style={{ position: 'absolute', top: -13, left: -14, width: 24, height: 24, borderRadius: 9999, backgroundColor: tokens.chromeBg, border: `3px solid ${tokens.border}`, display: 'flex' }} />
             <span style={{ position: 'absolute', bottom: -13, left: -14, width: 24, height: 24, borderRadius: 9999, backgroundColor: tokens.canvasBg, border: `3px solid ${tokens.border}`, display: 'flex' }} />
 
-            <span style={{ display: 'flex', padding: '6px 12px', borderRadius: 6, border: `2.5px solid ${tokens.border}`, backgroundColor: '#FFFFFF', color: '#000000', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em' }}>
-              个人主页 · 1200×630
+            <span style={{ display: 'flex', padding: '5px 12px', borderRadius: 6, border: `2.5px solid ${tokens.border}`, backgroundColor: '#FFFFFF', color: '#000000', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em' }}>
+              生活切面
             </span>
 
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-              <span style={{ display: 'flex', fontSize: 64, fontWeight: 900, lineHeight: 1, letterSpacing: '-0.04em', color: tokens.railText }}>
-                首页
-              </span>
-              <span style={{ display: 'flex', padding: '8px 16px', borderRadius: 8, border: `3px solid ${tokens.border}`, boxShadow: `4px 4px 0px 0px ${tokens.border}`, backgroundColor: '#000000', color: '#FFFFFF', fontSize: 14, fontWeight: 700, letterSpacing: '0.06em' }}>
-                访问主页 ↗
-              </span>
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {currentCollection && (
+                <div
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    alignItems: 'stretch',
+                    gap: 12,
+                    backgroundColor: tokens.sheetBg,
+                    border: `3px solid ${tokens.border}`,
+                    borderRadius: 10,
+                    boxShadow: `5px 5px 0px 0px ${tokens.border}`,
+                    padding: 12,
+                  }}
+                >
+                  {currentCollection.coverDataUri && (
+                    <img
+                      src={currentCollection.coverDataUri}
+                      alt={currentCollection.name}
+                      width={64}
+                      height={94}
+                      style={{
+                        width: 64,
+                        height: 94,
+                        borderRadius: 6,
+                        border: `2.5px solid ${tokens.border}`,
+                        objectFit: 'cover',
+                        flexShrink: 0,
+                        display: 'flex',
+                      }}
+                    />
+                  )}
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '2px 0' }}>
+                    <span style={{ alignSelf: 'flex-start', display: 'flex', padding: '3px 8px', borderRadius: 5, border: `2px solid ${tokens.border}`, backgroundColor: '#FACC00', color: '#000000', fontSize: 11, fontWeight: 700 }}>
+                      {currentCollection.isInProgress ? '进行中' : '最近看过'}
+                    </span>
+                    <span style={{ display: 'flex', fontFamily: DISPLAY_FONT, fontSize: 18, fontWeight: 900, lineHeight: 1.25, color: '#000000' }}>
+                      {currentCollection.name}
+                    </span>
+                    <span style={{ display: 'flex', fontSize: 12, fontWeight: 700, color: tokens.sheetMuted }}>
+                      {currentCollection.startDate ? `始于 ${currentCollection.startDate}` : 'COLLECTIONS'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {latestTrip && (
+                <div
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    backgroundColor: tokens.sheetBg,
+                    border: `3px solid ${tokens.border}`,
+                    borderRadius: 10,
+                    boxShadow: `5px 5px 0px 0px ${tokens.border}`,
+                    padding: '12px 14px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ display: 'flex', padding: '3px 8px', borderRadius: 5, border: `2px solid ${tokens.border}`, backgroundColor: '#5294FF', color: '#000000', fontSize: 11, fontWeight: 700 }}>
+                      最近足迹
+                    </span>
+                    <span style={{ display: 'flex', fontSize: 11, fontWeight: 700, color: tokens.sheetMuted }}>
+                      {`NO.${String(latestTrip.tripNumber).padStart(2, '0')}`}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 2, paddingBottom: 2 }}>
+                    <span style={{ display: 'flex', fontSize: 22, fontWeight: 900, lineHeight: 1, color: '#000000' }}>
+                      HGH
+                    </span>
+                    <span style={{ display: 'flex', flex: 1, height: 2, borderTop: '2px dashed #00000055' }} />
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+                    </svg>
+                    <span style={{ display: 'flex', flex: 1, height: 2, borderTop: '2px dashed #00000055' }} />
+                    <span style={{ display: 'flex', fontSize: 22, fontWeight: 900, lineHeight: 1, color: '#000000' }}>
+                      {latestTrip.code}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '2px dashed #00000033', paddingTop: 6 }}>
+                    <span style={{ display: 'flex', fontFamily: DISPLAY_FONT, fontSize: 13, fontWeight: 700, color: '#000000' }}>
+                      {`杭州 → ${latestTrip.label}`}
+                    </span>
+                    {latestTrip.coords && (
+                      <span style={{ display: 'flex', fontSize: 10.5, fontWeight: 700, color: tokens.sheetMuted }}>
+                        {latestTrip.coords}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-              <svg width="240" height="34" viewBox="0 0 240 34" aria-hidden="true">
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <svg width="240" height="30" viewBox="0 0 240 34" aria-hidden="true">
                 {BARCODE_BARS.map(bar => (
                   <rect key={bar.x} x={bar.x} y={0} width={bar.w} height={34} fill={tokens.railText} />
                 ))}

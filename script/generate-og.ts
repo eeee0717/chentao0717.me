@@ -7,13 +7,15 @@ import matter from 'gray-matter'
 import React from 'react'
 import satori from 'satori'
 import sharp from 'sharp'
+import { parse as parseYaml } from 'yaml'
+import type { SiteOgCollection, SiteOgTrip } from '../src/components/posts/SiteOgCard'
 import { SiteOgCard } from '../src/components/posts/SiteOgCard'
 import { SocialCard } from '../src/components/posts/SocialCard'
 import { OSS_PROJECTS } from '../src/lib/home-types'
 import type { PostSummary } from '../src/lib/post-types'
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../src/lib/social-card-theme'
 
-const SCHEMA_VERSION = 5
+const SCHEMA_VERSION = 6
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
 const POSTS_DIR = path.join(ROOT_DIR, 'content/posts')
@@ -25,6 +27,100 @@ const ICON_CACHE_DIR = path.join(ROOT_DIR, 'node_modules/.cache/og-icons')
 const AVATAR_PATH = path.join(ROOT_DIR, 'public/avatar.png')
 const FALLBACK_CJK_FONT = '/System/Library/Fonts/Supplemental/Arial Unicode.ttf'
 
+const COLLECTIONS_PATH = path.join(ROOT_DIR, 'src/data/collections.yaml')
+const FOOTPRINTS_PATH = path.join(ROOT_DIR, 'src/data/footprints.yaml')
+
+const CITY_CODES: Record<string, string> = {
+  嘉兴: 'JXN',
+  千岛湖: 'QDH',
+  台州: 'HYN',
+  绍兴: 'SXZ',
+  平潭: 'PTN',
+  重庆: 'CKG',
+  成都: 'CTU',
+  天津: 'TSN',
+  昆明: 'KMG',
+  贵阳: 'KWE',
+  厦门: 'XMN',
+  桂林: 'KWL',
+  上海: 'SHA',
+  北京: 'PEK',
+  杭州: 'HGH',
+}
+
+interface RawCollectionYamlItem {
+  name: string
+  cover: string
+  status?: 'completed' | 'in_progress' | 'wishlist'
+  start_date?: string
+}
+
+interface RawFootprintYamlCategory {
+  label: string
+  places?: Array<{ label: string, coords?: string }>
+}
+
+interface SiteLiveMeta {
+  currentCollection?: {
+    name: string
+    cover: string
+    startDate?: string
+    isInProgress: boolean
+  }
+  latestTrip?: SiteOgTrip
+}
+
+function formatCoords(coords?: string): string | undefined {
+  if (!coords)
+    return undefined
+  const [latStr, lngStr] = coords.split(',').map(part => part.trim())
+  const lat = Number(latStr)
+  const lng = Number(lngStr)
+  if (Number.isNaN(lat) || Number.isNaN(lng))
+    return coords
+  const latDir = lat >= 0 ? 'N' : 'S'
+  const lngDir = lng >= 0 ? 'E' : 'W'
+  return `${Math.abs(lat).toFixed(2)}°${latDir}, ${Math.abs(lng).toFixed(2)}°${lngDir}`
+}
+
+function loadSiteLiveMeta(): SiteLiveMeta {
+  let currentCollection: SiteLiveMeta['currentCollection']
+  if (fs.existsSync(COLLECTIONS_PATH)) {
+    const parsed = (parseYaml(fs.readFileSync(COLLECTIONS_PATH, 'utf-8')) ?? {}) as Record<string, RawCollectionYamlItem[]>
+    const years = Object.keys(parsed).sort((a, b) => Number(b) - Number(a))
+    const flattened: Array<NonNullable<SiteLiveMeta['currentCollection']>> = []
+    for (const year of years) {
+      const items = [...(parsed[year] ?? [])].reverse()
+      for (const item of items) {
+        flattened.push({
+          name: item.name.replaceAll('_', ' '),
+          cover: item.cover,
+          startDate: item.start_date,
+          isInProgress: item.status === 'in_progress',
+        })
+      }
+    }
+    currentCollection = flattened.find(item => item.isInProgress) ?? flattened[0]
+  }
+
+  let latestTrip: SiteOgTrip | undefined
+  if (fs.existsSync(FOOTPRINTS_PATH)) {
+    const categories = (parseYaml(fs.readFileSync(FOOTPRINTS_PATH, 'utf-8')) ?? []) as RawFootprintYamlCategory[]
+    const visited = categories.find(c => c.label === 'Visited')?.places ?? []
+    const last = visited.at(-1)
+    if (last) {
+      latestTrip = {
+        label: last.label,
+        code: CITY_CODES[last.label] ?? 'DST',
+        coords: formatCoords(last.coords ? String(last.coords) : undefined),
+        tripNumber: visited.length,
+      }
+    }
+  }
+
+  return { currentCollection, latestTrip }
+}
+
 interface OgTarget {
   key: string
   outPath: string
@@ -35,6 +131,7 @@ interface OgTarget {
   railCta?: string
   railBadge?: string
   showDate: boolean
+  siteMeta?: SiteLiveMeta
 }
 
 type SatoriWeight = 500 | 700 | 900
@@ -70,16 +167,18 @@ function collectTargets(): OgTarget[] {
     summary: 'Cherry Studio 核心开发者，记录全栈工程、开源项目、收藏与生活摄影。',
   }
 
+  const siteMeta = loadSiteLiveMeta()
   targets.push({
     key: 'site',
     outPath: path.join(OUTPUT_DIR, 'site.png'),
-    hash: sha256(JSON.stringify({ v: SCHEMA_VERSION, sitePost })),
+    hash: sha256(JSON.stringify({ v: SCHEMA_VERSION, sitePost, siteMeta })),
     post: sitePost,
     badgeLabel: 'CHENTAO0717.CN',
     railHero: '首页',
     railCta: '访问主页 ↗',
     railBadge: '个人主页 · 1200×630',
     showDate: false,
+    siteMeta,
   })
 
   if (!fs.existsSync(POSTS_DIR))
@@ -160,7 +259,7 @@ async function fetchGoogleFontWoff(family: string, weight: number, text?: string
 }
 
 async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
-  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT CHENTAO0717.CN 你好我是核心开发者记录全栈工程开源项目收藏与生活摄影博客文章登机牌个人主页杭州技术栈封面扫码阅读全文访问主页欢迎前往 ·×↗…#$0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
+  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT CHENTAO0717.CN 你好我是核心开发者记录全栈工程开源项目收藏与生活摄影博客文章登机牌个人主页杭州技术栈生活切面最近足迹进行中看过始于封面扫码阅读全文访问主页欢迎前往 ·×↗…#$°→0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
   const charSet = new Set(staticChars)
   for (const target of targets) {
     for (const ch of target.post.title)
@@ -183,6 +282,14 @@ async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
     }
     if (target.railBadge) {
       for (const ch of target.railBadge)
+        charSet.add(ch)
+    }
+    if (target.siteMeta?.currentCollection?.name) {
+      for (const ch of target.siteMeta.currentCollection.name)
+        charSet.add(ch)
+    }
+    if (target.siteMeta?.latestTrip?.label) {
+      for (const ch of target.siteMeta.latestTrip.label)
         charSet.add(ch)
     }
   }
@@ -273,12 +380,34 @@ async function generateOg() {
   }
 
   const fonts = await loadFonts(pending)
-  const needsSiteCard = pending.some(t => t.key === 'site')
-  const projectIcons = needsSiteCard ? await loadProjectIcons() : {}
+  const siteTarget = pending.find(t => t.key === 'site')
+  const projectIcons = siteTarget ? await loadProjectIcons() : {}
+
+  let currentCollection: SiteOgCollection | undefined
+  if (siteTarget?.siteMeta?.currentCollection) {
+    const rawCol = siteTarget.siteMeta.currentCollection
+    const coverPath = path.join(ROOT_DIR, 'public', rawCol.cover.replace(/^\//, ''))
+    let coverDataUri: string | undefined
+    if (fs.existsSync(coverPath)) {
+      const coverPng = await sharp(coverPath).resize(144, 216, { fit: 'cover' }).png().toBuffer()
+      coverDataUri = `data:image/png;base64,${coverPng.toString('base64')}`
+    }
+    currentCollection = {
+      name: rawCol.name,
+      coverDataUri,
+      startDate: rawCol.startDate,
+      isInProgress: rawCol.isInProgress,
+    }
+  }
 
   for (const target of pending) {
     const cardElement = target.key === 'site'
-      ? React.createElement(SiteOgCard, { avatarSrc: avatarUri, projectIcons })
+      ? React.createElement(SiteOgCard, {
+        avatarSrc: avatarUri,
+        projectIcons,
+        currentCollection,
+        latestTrip: target.siteMeta?.latestTrip,
+      })
       : React.createElement(SocialCard, {
         post: target.post,
         mode: 'og',
