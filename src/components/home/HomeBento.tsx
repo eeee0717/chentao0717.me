@@ -49,7 +49,7 @@ export function HomeBento({ data }: HomeVariantProps) {
           <Card className="justify-between bg-secondary-background lg:col-span-7">
             <CardHeader className="gap-4">
               <CardTitle className="text-4xl leading-[1.08] tracking-tight sm:text-5xl">
-                你好，我是
+                Hello，我是
                 <span className="mt-2 block w-fit rounded-base border-2 border-border bg-main px-3 py-1 text-main-foreground shadow-shadow">
                   槑囿脑袋。
                 </span>

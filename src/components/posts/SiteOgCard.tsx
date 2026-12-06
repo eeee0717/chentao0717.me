@@ -145,7 +145,7 @@ export function SiteOgCard({
                   color: tokens.sheetText,
                 }}
               >
-                你好，我是 槑囿脑袋。
+                Hello，我是槑囿脑袋。
               </span>
               <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" fill={tokens.chromeBg} stroke={tokens.border} strokeWidth="2" />

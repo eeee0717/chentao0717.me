@@ -62,7 +62,7 @@ function collectTargets(): OgTarget[] {
   const sitePost: PostSummary = {
     id: 'site',
     postId: 'site',
-    title: '你好，我是 槑囿脑袋。',
+    title: 'Hello，我是槑囿脑袋。',
     dateStr: '2026-12-06',
     year: '2026',
     lang: 'zh',
