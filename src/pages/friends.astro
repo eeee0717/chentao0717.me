@@ -1,0 +1,11 @@
+---
+import { FriendsView } from '@/components/friends/FriendsView'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getFriendships } from '@/lib/friendships'
+
+const friends = getFriendships()
+---
+
+<BaseLayout title="友链 · 槑囿脑袋" description="在互联网上认识的朋友们。">
+  <FriendsView client:load friends={friends} />
+</BaseLayout>

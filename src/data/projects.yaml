@@ -1,0 +1,60 @@
+description: 自己折腾与参与维护的开源及实战项目
+projects:
+  当前专注:
+    - name: Cherry-Studio
+      link: https://github.com/CherryHQ/cherry-studio
+      desc: 一款支持多模型服务的跨平台桌面客户端
+      icon: 🍒
+    - name: Cherry-Studio App
+      link: https://github.com/CherryHQ/cherry-studio-app
+      desc: 为每个人的生产而打造的智能个人助理
+      icon: 🍒
+  WPF:
+    - name: Bosom Friends of IoT
+      link: https://www.bilibili.com/video/BV1iz4y1E7sC/?vd_source=e69adc4cbcbf14d298fc66f0ae53c5c8
+      desc: 我的大三实训项目：结合 MQTT、ModBus、WebSocket 等通信协议的物联网大屏应用
+      icon: i-carbon-iot-platform
+    - name: 核能管道检测系统
+      link: /posts/Projects/nuclear
+      desc: 我的首款工业级软件：结合超声波检测设备完成自动化工业检测
+      icon: i-ion-ios-nuclear
+    - name: 医疗标签打印系统
+      link: /posts/Projects/medical
+      desc: 面向三甲医院的检验标本标签打印系统，每日打印近万张标签
+      icon: i-carbon-reminder-medical
+    - name: 精密车床控制系统
+      link: /posts/Projects/lathe-control
+      desc: 与深圳多家车床厂商合作开发的上位机精密控制系统
+      icon: i-carbon-ibm-z-cloud-mod-stack
+  Avalonia:
+    - name: Subtitle Translator
+      link: https://github.com/eeee0717/SubtitleTranslator
+      desc: 基于大模型的字幕翻译跨平台桌面工具，支持多模型翻译与导出
+      icon: i-carbon-translate
+  Rust:
+    - name: Subtitle Translator Cli
+      link: https://github.com/eeee0717/subtitle-translator-cli
+      desc: 使用 Rust 编写的高性能命令行字幕翻译工具，支持并发请求大语言模型
+      icon: i-carbon-translate
+    - name: Podwise AI
+      link: https://github.com/eeee0717/podwise-ai
+      desc: 基于 Rust 的播客摘要与翻译 CLI 工具，支持 OpenAI API 与 Whisper 语音转写
+      icon: i-carbon-microphone
+  效率工具:
+    - name: Workspace
+      link: https://github.com/eeee0717/raycast-workspace
+      desc: 一款用于快速打开不同 IDE 工作区项目的 Raycast 插件
+      icon: i-carbon-workspace
+    - name: Toolkits
+      link: https://github.com/eeee0717/Toolkits
+      desc: 使用 Tauri 开发的多合一桌面效率工具箱
+      icon: i-carbon-campsite
+  开源贡献:
+    - name: LeetCode Master
+      link: https://github.com/youngyangyang04/leetcode-master
+      desc: 《代码随想录》LeetCode 刷题攻略，包含全套算法题解
+      icon: i-simple-icons-leetcode
+    - name: CS Base
+      link: https://github.com/xiaolincoder/CS-Base
+      desc: 图解计算机网络、操作系统、计算机组成原理与数据库核心知识
+      icon: i-carbon-ibm-cloud-sysdig-secure

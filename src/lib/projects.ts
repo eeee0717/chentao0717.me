@@ -1,5 +1,5 @@
-import projectsMdRaw from '/pages/projects.md?raw'
 import { parse as parseYaml } from 'yaml'
+import projectsYamlRaw from '@/data/projects.yaml?raw'
 
 export interface ProjectItem {
   name: string
@@ -23,18 +23,14 @@ interface RawProjectItem {
   icon?: string
 }
 
-interface ProjectsFrontmatter {
+interface ProjectsDataFile {
   description?: string
   projects?: Record<string, RawProjectItem[]>
 }
 
-function parseFrontmatter(markdown: string): ProjectsFrontmatter {
-  const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/)
-  if (!match)
-    return {}
-
-  const parsed = parseYaml(match[1])
-  return (parsed && typeof parsed === 'object') ? (parsed as ProjectsFrontmatter) : {}
+function parseProjectsYaml(raw: string): ProjectsDataFile {
+  const parsed = parseYaml(raw)
+  return (parsed && typeof parsed === 'object') ? (parsed as ProjectsDataFile) : {}
 }
 
 function resolveHostLabel(link: string): string | undefined {
@@ -51,8 +47,8 @@ export function getProjectsData(): {
   categories: ProjectCategory[]
   totalCount: number
 } {
-  const frontmatter = parseFrontmatter(projectsMdRaw)
-  const rawCategories = frontmatter.projects ?? {}
+  const data = parseProjectsYaml(projectsYamlRaw)
+  const rawCategories = data.projects ?? {}
 
   let totalCount = 0
   const categories: ProjectCategory[] = Object.entries(rawCategories).map(([name, rawItems]) => {
@@ -77,7 +73,7 @@ export function getProjectsData(): {
   })
 
   return {
-    description: frontmatter.description ?? 'List of projects that I am proud of.',
+    description: data.description ?? '自己折腾与参与维护的开源及实战项目',
     categories,
     totalCount,
   }

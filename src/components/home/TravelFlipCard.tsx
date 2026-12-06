@@ -97,7 +97,7 @@ export function TravelFlipCard({
         <div className="col-start-1 row-start-1 flex flex-col justify-between rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-shadow [backface-visibility:hidden] [-webkit-backface-visibility:hidden] group-hover:shadow-none">
           <div className="flex w-full items-center justify-between gap-1.5">
             <span className="rounded-base border-2 border-border bg-[#05E17A] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
-              LAST TRIP
+              最近足迹
             </span>
             <Plane className="size-3.5 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
@@ -116,8 +116,8 @@ export function TravelFlipCard({
 
         <div className="col-start-1 row-start-1 flex overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground shadow-shadow transition-shadow [transform:rotateY(180deg)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] group-hover:shadow-none">
           <div className="flex min-w-0 flex-1 flex-col justify-between px-2.5 py-2">
-            <span className="font-mono text-[8px] font-heading tracking-wider opacity-60">
-              BOARDING PASS
+            <span className="font-mono text-[9px] font-heading tracking-wider opacity-60">
+              登机牌
             </span>
 
             <div className="flex items-center gap-1.5 font-heading text-sm leading-none tracking-tight">
@@ -151,8 +151,8 @@ export function TravelFlipCard({
             />
 
             <div className="text-center">
-              <p className="font-mono text-[7px] font-heading tracking-wider opacity-75">
-                SEAT
+              <p className="font-mono text-[8px] font-heading tracking-wider opacity-75">
+                座位
               </p>
               <p className="font-heading text-xs leading-tight">
                 01A

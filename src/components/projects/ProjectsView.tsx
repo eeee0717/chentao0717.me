@@ -62,7 +62,7 @@ function ProjectCard({ item }: { item: ProjectItem }) {
             )
           : (
             <Badge variant="neutral" className="font-mono text-[10px]">
-              ARCHIVE
+              已归档
             </Badge>
             )}
       </div>
@@ -113,13 +113,15 @@ export function ProjectsView({
         <div className="mb-8 rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge className="bg-main font-mono text-main-foreground">
-              PROJECTS //
+              共
               {' '}
               {totalCount}
+              {' '}
+              个
             </Badge>
           </div>
           <h1 className="text-4xl font-heading tracking-tight sm:text-5xl">
-            Projects
+            项目
           </h1>
           <p className="mt-1.5 text-sm opacity-75">
             {description}
@@ -136,7 +138,7 @@ export function ProjectsView({
                 <span className="font-mono text-xs opacity-70">
                   {category.items.length}
                   {' '}
-                  {category.items.length === 1 ? 'project' : 'projects'}
+                  个项目
                 </span>
                 <span className="h-0.5 flex-1 bg-border/25" aria-hidden="true" />
               </div>
@@ -144,7 +146,7 @@ export function ProjectsView({
               <div
                 className={cn(
                   'grid grid-cols-1 gap-4 md:grid-cols-2',
-                  category.name !== 'Current Focus' && 'lg:grid-cols-3',
+                  category.name !== '当前专注' && 'lg:grid-cols-3',
                 )}
               >
                 {category.items.map(item => (

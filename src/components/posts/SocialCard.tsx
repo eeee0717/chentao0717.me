@@ -10,7 +10,7 @@ import {
   truncateWeightedText,
 } from '@/lib/social-card-theme'
 
-const MONO_FONT = `'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`
+const MONO_FONT = `'Geist Mono', 'Noto Sans SC', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`
 const DISPLAY_FONT = `'Noto Sans SC', system-ui, -apple-system, 'PingFang SC', sans-serif`
 
 const BARCODE_BARS = [
@@ -57,7 +57,6 @@ export function SocialCard({
   railHero,
   railCta,
   showDate = true,
-  showLang = true,
 }: {
   post: PostSummary
   mode?: SocialCardMode
@@ -68,7 +67,6 @@ export function SocialCard({
   railHero?: string
   railCta?: string
   showDate?: boolean
-  showLang?: boolean
 }) {
   const tokens = SOCIAL_CARD_THEME
   const rawSummary = post.summary?.trim()
@@ -80,9 +78,9 @@ export function SocialCard({
   const titleSize = getSocialCardTitleSize(displayTitle, hasSummary)
   const dateLabel = formatPostDate(post.dateStr)
 
-  const resolvedBadge = badgeLabel ?? `BLOG POST #${post.postId}`
+  const resolvedBadge = badgeLabel ?? `博客文章 #${post.postId}`
   const resolvedRailHero = railHero ?? `#${post.postId}`
-  const resolvedRailCta = railCta ?? 'READ ARTICLE ↗'
+  const resolvedRailCta = railCta ?? '阅读全文 ↗'
 
   const clampThreeLines: CSSProperties = mode === 'share'
     ? {
@@ -167,11 +165,6 @@ export function SocialCard({
                 {post.duration}
               </span>
             )}
-            {showLang && (
-              <span style={{ display: 'flex', padding: '4px 10px', borderRadius: 6, border: `2.5px solid ${tokens.border}`, backgroundColor: tokens.langBg, color: tokens.langText, fontSize: 13, fontWeight: 700 }}>
-                {post.lang === 'zh' ? '中文' : 'EN'}
-              </span>
-            )}
           </div>
         </div>
 
@@ -235,7 +228,7 @@ export function SocialCard({
                   )
                 : (
                   <div style={{ display: 'flex', fontFamily: MONO_FONT, fontSize: 16, fontWeight: 700, letterSpacing: '0.04em', color: tokens.sheetMuted }}>
-                    READ THE FULL ARTICLE AT CHENTAO0717.CN
+                    欢迎前往 CHENTAO0717.CN 阅读全文
                   </div>
                   )}
             </div>
@@ -301,7 +294,7 @@ export function SocialCard({
             <span style={{ position: 'absolute', bottom: -13, left: -14, width: 24, height: 24, borderRadius: 9999, backgroundColor: tokens.canvasBg, border: `3px solid ${tokens.border}`, display: 'flex' }} />
 
             <span style={{ display: 'flex', padding: '6px 12px', borderRadius: 6, border: `2.5px solid ${tokens.border}`, backgroundColor: '#FFFFFF', color: '#000000', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em' }}>
-              {mode === 'share' ? 'BOARDING PASS' : 'OPEN GRAPH · 1200×630'}
+              {mode === 'share' ? '登机牌' : '文章封面 · 1200×630'}
             </span>
 
             {mode === 'share'
@@ -312,7 +305,7 @@ export function SocialCard({
                       ? (
                         <img
                           src={qrDataUrl}
-                          alt={`QR code for https://chentao0717.cn/posts/${post.postId}`}
+                          alt={`https://chentao0717.cn/posts/${post.postId} 二维码`}
                           width={168}
                           height={168}
                           style={{ width: 168, height: 168, display: 'flex' }}
@@ -323,7 +316,7 @@ export function SocialCard({
                         )}
                   </div>
                   <span style={{ display: 'flex', padding: '5px 12px', borderRadius: 6, border: `2.5px solid ${tokens.border}`, backgroundColor: tokens.badgeBg, color: tokens.badgeText, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em' }}>
-                    SCAN TO READ ↗
+                    扫码阅读全文 ↗
                   </span>
                 </div>
                 )

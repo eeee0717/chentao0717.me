@@ -122,19 +122,18 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
         className="font-mono"
       >
         <Share2 />
-        Share
+        分享
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-[calc(100%-2rem)] bg-secondary-background p-4 sm:max-w-3xl sm:p-6">
           <DialogTitle className="font-mono text-sm">
-            SHARE POSTER #
+            分享卡片 #
             {post.postId}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Social share poster for
-            {' '}
             {post.title}
+            的分享海报
           </DialogDescription>
 
           <div
@@ -171,7 +170,7 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
                 className="font-mono"
               >
                 {copied ? <Check /> : <Copy />}
-                {copied ? 'Copied!' : 'Copy Link'}
+                {copied ? '已复制' : '复制链接'}
               </Button>
               <Button
                 size="sm"
@@ -180,7 +179,7 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
                 className="font-mono"
               >
                 <Download />
-                {saving ? 'Saving...' : 'Save PNG'}
+                {saving ? '生成中...' : '保存图片'}
               </Button>
             </div>
           </div>

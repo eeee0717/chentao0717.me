@@ -4,9 +4,12 @@ import type { HomeData } from '@/lib/home-types'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/logics'
 
-type TerminalTab = 'posts.log' | 'stack.ts'
+type TerminalTab = 'recent' | 'stack'
 
-const TERMINAL_TABS: TerminalTab[] = ['posts.log', 'stack.ts']
+const TERMINAL_TABS: Array<{ id: TerminalTab, label: string }> = [
+  { id: 'recent', label: '最近文章' },
+  { id: 'stack', label: '技术栈' },
+]
 
 const STACK_ENTRIES: Array<{ key: string, items: string[] }> = [
   { key: 'languages', items: ['TypeScript', 'Rust', 'Go', 'C#', 'Python'] },
@@ -23,7 +26,7 @@ export function TerminalProfileCard({
   data: HomeData
   className?: string
 }) {
-  const [activeTab, setActiveTab] = useState<TerminalTab>('posts.log')
+  const [activeTab, setActiveTab] = useState<TerminalTab>('recent')
   const [copied, setCopied] = useState(false)
 
   function handleCopyDomain() {
@@ -53,24 +56,24 @@ export function TerminalProfileCard({
         <button
           type="button"
           onClick={handleCopyDomain}
-          title="Copy site URL"
-          aria-label="Copy site URL"
+          title="复制站点链接"
+          aria-label="复制站点链接"
           className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-secondary-background px-1.5 py-0.5 font-mono text-[10px] font-heading text-foreground transition-colors hover:bg-[#FACC00] hover:text-black"
         >
           {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-          <span>{copied ? 'Copied!' : 'URL'}</span>
+          <span>{copied ? '已复制' : '网址'}</span>
         </button>
       </div>
 
       <div className="flex items-center gap-1.5 border-b-2 border-border bg-background px-3 py-2">
         <Terminal className="mr-1 size-3.5 shrink-0 opacity-70" />
         {TERMINAL_TABS.map((tab) => {
-          const active = activeTab === tab
+          const active = activeTab === tab.id
           return (
             <button
-              key={tab}
+              key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab)}
+              onClick={() => setActiveTab(tab.id)}
               aria-pressed={active}
               className={cn(
                 'rounded-base border-2 px-2 py-0.5 font-mono text-xs font-heading transition-colors',
@@ -79,7 +82,7 @@ export function TerminalProfileCard({
                   : 'border-transparent text-foreground/75 hover:border-border hover:bg-secondary-background hover:text-foreground',
               )}
             >
-              {tab}
+              {tab.label}
             </button>
           )
         })}
@@ -88,10 +91,10 @@ export function TerminalProfileCard({
       <div className="flex flex-1 flex-col bg-[#14171f] p-4 font-mono text-xs leading-relaxed text-[#e6edf3]">
         <div className="grid flex-1">
           <div
-            aria-hidden={activeTab !== 'posts.log'}
+            aria-hidden={activeTab !== 'recent'}
             className={cn(
               'col-start-1 row-start-1 space-y-2',
-              activeTab === 'posts.log' ? 'visible' : 'invisible pointer-events-none select-none',
+              activeTab === 'recent' ? 'visible' : 'invisible pointer-events-none select-none',
             )}
           >
             <p className="text-[#7ee787]">
@@ -103,7 +106,7 @@ export function TerminalProfileCard({
                 <a
                   key={post.postId}
                   href={`/posts/${post.postId}`}
-                  tabIndex={activeTab === 'posts.log' ? 0 : -1}
+                  tabIndex={activeTab === 'recent' ? 0 : -1}
                   title={post.title}
                   className="group flex items-center justify-between gap-2 rounded-base border border-white/15 bg-white/5 px-2.5 py-1.5 transition-colors hover:border-[#FACC00] hover:bg-white/10"
                 >
@@ -125,10 +128,10 @@ export function TerminalProfileCard({
           </div>
 
           <div
-            aria-hidden={activeTab !== 'stack.ts'}
+            aria-hidden={activeTab !== 'stack'}
             className={cn(
               'col-start-1 row-start-1 space-y-2',
-              activeTab === 'stack.ts' ? 'visible' : 'invisible pointer-events-none select-none',
+              activeTab === 'stack' ? 'visible' : 'invisible pointer-events-none select-none',
             )}
           >
             <p className="text-[#7ee787]">$ cat stack.ts</p>

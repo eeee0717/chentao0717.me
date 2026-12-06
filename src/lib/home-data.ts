@@ -26,7 +26,7 @@ interface RawFootprintCategory {
   }>
 }
 
-const rawPosts = import.meta.glob('/pages/posts/*.md', {
+const rawPosts = import.meta.glob('/content/posts/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,

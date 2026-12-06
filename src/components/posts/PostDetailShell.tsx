@@ -85,18 +85,18 @@ export function PostDetailShell({
 
       const copyBtn = document.createElement('button')
       copyBtn.type = 'button'
-      copyBtn.textContent = 'Copy'
+      copyBtn.textContent = '复制'
       copyBtn.className = 'absolute top-2.5 right-2.5 z-10 cursor-pointer rounded-base border-2 border-border bg-secondary-background px-2 py-0.5 font-mono text-[11px] font-heading text-foreground shadow-[2px_2px_0px_0px_var(--border)] transition-colors hover:bg-main hover:text-main-foreground'
 
       let timer: ReturnType<typeof setTimeout> | undefined
       const onClick = () => {
         const text = pre.textContent ?? ''
         navigator.clipboard?.writeText(text).catch(() => {})
-        copyBtn.textContent = 'Copied!'
+        copyBtn.textContent = '已复制'
         if (timer)
           clearTimeout(timer)
         timer = setTimeout(() => {
-          copyBtn.textContent = 'Copy'
+          copyBtn.textContent = '复制'
         }, 1500)
       }
 
@@ -138,7 +138,7 @@ export function PostDetailShell({
             className={cn(buttonVariants({ variant: 'neutral', size: 'xs' }), 'font-mono')}
           >
             <ArrowLeft />
-            Blogs
+            博客
           </a>
           <ShareCardDialog post={post} />
         </div>
@@ -152,9 +152,6 @@ export function PostDetailShell({
               {post.duration}
             </Badge>
           )}
-          <Badge className={post.lang === 'zh' ? 'bg-[#FACC00] text-black' : 'bg-[#05E17A] text-black'}>
-            {post.lang === 'zh' ? '中文' : 'EN'}
-          </Badge>
         </div>
 
         <h1 className="text-3xl font-heading leading-tight tracking-tight sm:text-4xl">
@@ -171,7 +168,7 @@ export function PostDetailShell({
             >
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="size-3.5 text-main" />
-                AI SUMMARY
+                AI 摘要
               </span>
               <ChevronDown
                 className={cn('size-4 transition-transform', summaryOpen && 'rotate-180')}
@@ -196,7 +193,7 @@ export function PostDetailShell({
           >
             <span className="inline-flex items-center gap-2">
               <ListTree className="size-4" />
-              TABLE OF CONTENTS (
+              文章目录 (
               {tocHeadings.length}
               )
             </span>
@@ -205,7 +202,7 @@ export function PostDetailShell({
             />
           </button>
           {tocOpen && (
-            <nav aria-label="Table of contents" className="border-t-2 border-border bg-background p-3">
+            <nav aria-label="文章目录" className="border-t-2 border-border bg-background p-3">
               <ul className="space-y-1 text-xs">
                 {tocHeadings.map(heading => (
                   <li key={heading.slug} className={heading.depth === 3 ? 'pl-4' : ''}>
@@ -241,7 +238,7 @@ export function PostDetailShell({
       </div>
 
       {(prevPost || nextPost) && (
-        <nav aria-label="Post navigation" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <nav aria-label="文章导航" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {prevPost
             ? (
               <a
@@ -250,7 +247,7 @@ export function PostDetailShell({
               >
                 <span className="inline-flex items-center gap-1 font-mono text-[11px] font-heading opacity-70">
                   <ArrowLeft className="size-3" />
-                  NEWER POST
+                  上一篇
                 </span>
                 <span className="line-clamp-1 font-heading text-sm group-hover:underline">
                   {prevPost.title}
@@ -265,7 +262,7 @@ export function PostDetailShell({
               className="group flex flex-col justify-between gap-1.5 rounded-base border-2 border-border bg-secondary-background p-4 text-right shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             >
               <span className="inline-flex items-center justify-end gap-1 font-mono text-[11px] font-heading opacity-70">
-                OLDER POST
+                下一篇
                 <ArrowRight className="size-3" />
               </span>
               <span className="line-clamp-1 font-heading text-sm group-hover:underline">
@@ -290,9 +287,9 @@ export function PostDetailShell({
                 <div className="rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow">
                   <div className="mb-3 flex items-center gap-2 border-b-2 border-border pb-2 font-mono text-xs font-heading">
                     <ListTree className="size-3.5" />
-                    CONTENTS
+                    文章目录
                   </div>
-                  <nav aria-label="Table of contents">
+                  <nav aria-label="文章目录">
                     <ul className="max-h-[60vh] space-y-1 overflow-y-auto pr-1 text-xs">
                       {tocHeadings.map(heading => (
                         <li key={heading.slug} className={heading.depth === 3 ? 'pl-3' : ''}>
@@ -321,7 +318,7 @@ export function PostDetailShell({
                   className="w-full font-mono"
                 >
                   <ArrowUp />
-                  Back to Top
+                  返回顶部
                 </Button>
               </aside>
             </div>

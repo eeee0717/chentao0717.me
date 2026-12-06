@@ -11,10 +11,10 @@ import { SocialCard } from '../src/components/posts/SocialCard'
 import type { PostSummary } from '../src/lib/post-types'
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../src/lib/social-card-theme'
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
-const POSTS_DIR = path.join(ROOT_DIR, 'pages/posts')
+const POSTS_DIR = path.join(ROOT_DIR, 'content/posts')
 const OUTPUT_DIR = path.join(ROOT_DIR, 'public/og')
 const POSTS_OUTPUT_DIR = path.join(OUTPUT_DIR, 'posts')
 const MANIFEST_PATH = path.join(OUTPUT_DIR, '.manifest.json')
@@ -31,7 +31,6 @@ interface OgTarget {
   railHero?: string
   railCta?: string
   showDate: boolean
-  showLang: boolean
 }
 
 type SatoriWeight = 500 | 700 | 900
@@ -59,12 +58,12 @@ function collectTargets(): OgTarget[] {
   const sitePost: PostSummary = {
     id: 'site',
     postId: 'site',
-    title: 'Hey, I am 槑囿脑袋.',
+    title: '你好，我是 槑囿脑袋。',
     dateStr: '2026-12-06',
     year: '2026',
     lang: 'zh',
     ai: true,
-    summary: 'Core Developer of Cherry Studio. Writing about full-stack engineering, open source, and life.',
+    summary: 'Cherry Studio 核心开发者，记录全栈工程、开源项目、收藏与生活摄影。',
   }
 
   targets.push({
@@ -73,10 +72,9 @@ function collectTargets(): OgTarget[] {
     hash: sha256(JSON.stringify({ v: SCHEMA_VERSION, sitePost })),
     post: sitePost,
     badgeLabel: 'CHENTAO0717.CN',
-    railHero: 'HOME',
-    railCta: 'VISIT SITE ↗',
+    railHero: '首页',
+    railCta: '访问主页 ↗',
     showDate: false,
-    showLang: false,
   })
 
   if (!fs.existsSync(POSTS_DIR))
@@ -117,7 +115,6 @@ function collectTargets(): OgTarget[] {
       hash: sha256(JSON.stringify({ v: SCHEMA_VERSION, post })),
       post,
       showDate: true,
-      showLang: true,
     })
   }
 
@@ -158,7 +155,7 @@ async function fetchGoogleFontWoff(family: string, weight: number, text?: string
 }
 
 async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
-  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT OPEN GRAPH CHENTAO0717.CN READ THE FULL ARTICLE AT ISSUE BLOG POST HOME VISIT SITE ·×↗…#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
+  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT CHENTAO0717.CN 你好我是核心开发者记录全栈工程开源项目收藏与生活摄影博客文章登机牌封面扫码阅读全文访问主页欢迎前往 ·×↗…#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
   const charSet = new Set(staticChars)
   for (const target of targets) {
     for (const ch of target.post.title)
@@ -249,7 +246,6 @@ async function generateOg() {
         railHero: target.railHero,
         railCta: target.railCta,
         showDate: target.showDate,
-        showLang: target.showLang,
       }),
       {
         width: SOCIAL_CARD_WIDTH,

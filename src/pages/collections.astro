@@ -6,6 +6,6 @@ import { getCollectionsData } from '@/lib/collections'
 const { years, totalCount } = getCollectionsData()
 ---
 
-<BaseLayout title="Collections · 槑囿脑袋" description="Movies, TV shows and books I've watched or read.">
+<BaseLayout title="收藏 · 槑囿脑袋" description="看过的电影、追过的剧集，以及读过的书。">
   <CollectionsView client:load years={years} totalCount={totalCount} />
 </BaseLayout>

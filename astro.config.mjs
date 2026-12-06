@@ -9,6 +9,9 @@ import { remarkMagicLinks } from './src/plugins/remark-magic-links'
 export default defineConfig({
   site: 'https://chentao0717.cn',
   output: 'static',
+  redirects: {
+    '/friendship': '/friends',
+  },
   adapter: cloudflare(),
   integrations: [react(), mdx()],
   vite: {

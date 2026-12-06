@@ -11,10 +11,10 @@ type StatusFilter = 'all' | CollectionStatus
 type SortMode = 'latest' | 'rating'
 
 const STATUS_OPTIONS: Array<{ id: StatusFilter, label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'completed', label: 'Completed' },
-  { id: 'wishlist', label: 'Wishlist' },
+  { id: 'all', label: '全部' },
+  { id: 'in_progress', label: '进行中' },
+  { id: 'completed', label: '已完成' },
+  { id: 'wishlist', label: '想看' },
 ]
 
 export function CollectionsView({
@@ -65,26 +65,28 @@ export function CollectionsView({
         <div className="mb-8 rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge className="bg-main font-mono text-main-foreground">
-              ARCHIVE //
+              共
               {' '}
               {totalCount}
               {' '}
-              ITEMS
+              部
             </Badge>
             {hasActiveFilter && (
               <Badge variant="neutral" className="font-mono">
+                筛选
+                {' '}
                 {filteredCount}
                 {' '}
-                SHOWN
+                部
               </Badge>
             )}
           </div>
 
           <h1 className="text-4xl font-heading tracking-tight sm:text-5xl">
-            Collections
+            收藏
           </h1>
           <p className="mt-1.5 text-sm opacity-75">
-            Movies, TV shows and books I've watched or read.
+            看过的电影、追过的剧集，以及读过的书。
           </p>
 
           <div className="mt-5 flex flex-col gap-3 border-t-2 border-border pt-4 lg:flex-row lg:items-center lg:justify-between">
@@ -94,14 +96,14 @@ export function CollectionsView({
                 type="search"
                 value={query}
                 onChange={event => setQuery(event.target.value)}
-                placeholder="Search title..."
-                aria-label="Search collections"
+                placeholder="搜索作品名称..."
+                aria-label="搜索收藏作品"
                 className="pl-9"
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Status filter">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="状态筛选">
                 {STATUS_OPTIONS.map((option) => {
                   const active = statusFilter === option.id
                   return (
@@ -122,7 +124,7 @@ export function CollectionsView({
                 })}
               </div>
 
-              <div className="flex items-center gap-1.5" role="group" aria-label="Sort order">
+              <div className="flex items-center gap-1.5" role="group" aria-label="排序方式">
                 <Button
                   size="sm"
                   variant={sortMode === 'latest' ? 'default' : 'neutral'}
@@ -134,7 +136,7 @@ export function CollectionsView({
                   )}
                 >
                   <Clock className="size-3.5" />
-                  Latest
+                  最新
                 </Button>
                 <Button
                   size="sm"
@@ -147,7 +149,7 @@ export function CollectionsView({
                   )}
                 >
                   <ArrowDownWideNarrow className="size-3.5" />
-                  Rating ↓
+                  评分 ↓
                 </Button>
               </div>
             </div>
@@ -156,7 +158,7 @@ export function CollectionsView({
 
         {filteredYears.length === 0 && (
           <div className="rounded-base border-2 border-border bg-secondary-background p-10 text-center font-mono text-sm shadow-shadow">
-            No matching items found.
+            没有找到匹配的作品
           </div>
         )}
 
@@ -170,7 +172,7 @@ export function CollectionsView({
                 <span className="font-mono text-xs opacity-70">
                   {group.items.length}
                   {' '}
-                  items
+                  部
                 </span>
                 <span className="h-0.5 flex-1 bg-border/25" aria-hidden="true" />
               </div>
@@ -195,13 +197,13 @@ export function CollectionsView({
 
                       {item.status === 'in_progress' && (
                         <span className="absolute top-2 left-2 rounded-base border-2 border-border bg-[#FACC00] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
-                          IN PROGRESS
+                          进行中
                         </span>
                       )}
 
                       {item.status === 'wishlist' && (
                         <span className="absolute top-2 left-2 rounded-base border-2 border-border bg-secondary-background/95 px-1.5 py-0.5 font-mono text-[10px] font-heading text-foreground">
-                          WISHLIST
+                          想看
                         </span>
                       )}
 

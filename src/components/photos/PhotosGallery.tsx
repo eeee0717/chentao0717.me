@@ -56,30 +56,30 @@ export function PhotosGallery({ photos }: { photos: PhotoItem[] }) {
         <div className="mb-8 rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge className="bg-main font-mono text-main-foreground">
-              GALLERY //
+              共
               {' '}
               {photos.length}
               {' '}
-              PHOTOS
+              张
             </Badge>
           </div>
           <h1 className="text-4xl font-heading tracking-tight sm:text-5xl">
-            Photos
+            摄影
           </h1>
           <p className="mt-1.5 text-sm opacity-75">
-            Moments captured along the way.
+            记录沿途走过的光影与瞬间。
           </p>
         </div>
 
         <div className="columns-1 gap-4 sm:columns-2 md:columns-3 lg:columns-4">
           {photos.map((photo, index) => {
-            const altText = photo.dateStr ? `Photo taken on ${photo.dateStr}` : photo.id
+            const altText = photo.dateStr ? `拍摄于 ${photo.dateStr}` : photo.id
             return (
               <button
                 key={photo.id}
                 type="button"
                 onClick={() => setSelectedIndex(index)}
-                aria-label={photo.dateStr ? `View photo from ${photo.dateStr}` : `View photo ${photo.id}`}
+                aria-label={photo.dateStr ? `查看拍摄于 ${photo.dateStr} 的照片` : `查看照片 ${photo.id}`}
                 className="group relative mb-4 block w-full cursor-pointer break-inside-avoid overflow-hidden rounded-base border-2 border-border bg-secondary-background text-left shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div
@@ -134,13 +134,13 @@ export function PhotosGallery({ photos }: { photos: PhotoItem[] }) {
                 </DialogTitle>
               </div>
               <DialogDescription className="sr-only">
-                {selectedPhoto.dateStr ? `Photo taken on ${selectedPhoto.dateStr}` : selectedPhoto.id}
+                {selectedPhoto.dateStr ? `拍摄于 ${selectedPhoto.dateStr}` : selectedPhoto.id}
               </DialogDescription>
 
               <div className="overflow-hidden rounded-base border-2 border-border bg-background p-2">
                 <img
                   src={selectedPhoto.src}
-                  alt={selectedPhoto.dateStr ? `Photo taken on ${selectedPhoto.dateStr}` : selectedPhoto.id}
+                  alt={selectedPhoto.dateStr ? `拍摄于 ${selectedPhoto.dateStr}` : selectedPhoto.id}
                   className="mx-auto max-h-[72vh] w-auto max-w-full rounded-[2px] object-contain"
                 />
               </div>
@@ -153,7 +153,7 @@ export function PhotosGallery({ photos }: { photos: PhotoItem[] }) {
                   className="font-mono"
                 >
                   <ChevronLeft />
-                  Prev
+                  上一张
                 </Button>
                 <span className="truncate font-mono text-xs opacity-65">
                   {selectedPhoto.id}
@@ -164,7 +164,7 @@ export function PhotosGallery({ photos }: { photos: PhotoItem[] }) {
                   onClick={showNext}
                   className="font-mono"
                 >
-                  Next
+                  下一张
                   <ChevronRight />
                 </Button>
               </div>

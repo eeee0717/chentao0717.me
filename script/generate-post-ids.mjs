@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
 
-const postsDir = path.resolve(process.cwd(), 'pages/posts')
+const postsDir = path.resolve(process.cwd(), 'content/posts')
 const postIdPattern = /^\d+$/
 const minPostId = 1000
 

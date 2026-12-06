@@ -11,8 +11,7 @@ export default antfu(
     },
     ignores: [
       'src/components/ui/**',
-      'pages/**',
-      'script/markdown-typography.ts',
+      'content/**',
     ],
   },
   {

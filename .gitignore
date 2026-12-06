@@ -20,7 +20,7 @@ public/basic_photos
 public/og/
 
 # Private content - not committed to Git
-pages/private/
+content/private/
 **/*.private.md
 
 .claude

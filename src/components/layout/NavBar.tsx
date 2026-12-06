@@ -11,11 +11,11 @@ interface NavBarProps {
 }
 
 const NAV_ITEMS = [
-  { label: 'Blogs', href: '/posts' },
-  { label: 'Projects', href: '/projects' },
-  { label: 'Collections', href: '/collections' },
-  { label: 'Photos', href: '/photos' },
-  { label: 'Friends', href: '/friendship' },
+  { label: '博客', href: '/posts' },
+  { label: '项目', href: '/projects' },
+  { label: '收藏', href: '/collections' },
+  { label: '摄影', href: '/photos' },
+  { label: '友链', href: '/friends' },
 ]
 
 export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBarProps) {
@@ -36,7 +36,7 @@ export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBar
         </a>
 
         <nav
-          aria-label="Primary navigation"
+          aria-label="主导航"
           className="hidden items-center gap-1.5 md:flex"
         >
           {NAV_ITEMS.map((item) => {
@@ -86,8 +86,8 @@ export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBar
             variant="default"
             size="icon-sm"
             onClick={onToggleTheme}
-            aria-label="Toggle color theme"
-            title={isDark ? 'Switch to Light mode' : 'Switch to Dark mode'}
+            aria-label="切换浅色/深色主题"
+            title={isDark ? '切换浅色模式' : '切换深色模式'}
           >
             {isDark ? <Sun /> : <Moon />}
           </Button>

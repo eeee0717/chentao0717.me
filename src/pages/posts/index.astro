@@ -7,6 +7,6 @@ const entries = await getPublishedPosts()
 const posts = entries.map(toPostSummary)
 ---
 
-<BaseLayout title="Blogs · 槑囿脑袋" description="Blog posts by 槑囿脑袋">
+<BaseLayout title="博客 · 槑囿脑袋" description="槑囿脑袋的技术实践、开源随笔与年终复盘。">
   <PostsList client:load posts={posts} />
 </BaseLayout>

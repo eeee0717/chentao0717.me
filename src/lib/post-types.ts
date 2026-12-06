@@ -23,6 +23,6 @@ export interface PostHeading {
 export function formatPostDate(dateStr: string, includeYear = true): string {
   const date = dayjs(dateStr)
   if (!includeYear)
-    return date.format('MMM D')
-  return date.format('MMM D, YYYY')
+    return date.format('MM-DD')
+  return date.format('YYYY-MM-DD')
 }

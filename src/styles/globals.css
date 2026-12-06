@@ -26,26 +26,8 @@
     --font-weight-heading: 700;
     --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --shadow-shadow: var(--shadow);
-    --animate-marquee: marquee 5s linear infinite;
-    --animate-marquee2: marquee2 5s linear infinite;
     --color-chart-active-dot: var(--chart-active-dot);
     --shadow: var(--shadow);
-  @keyframes marquee {
-  0% {
-    transform: translateX(0%);
-        }
-  100% {
-    transform: translateX(-100%);
-        }
-    }
-  @keyframes marquee2 {
-  0% {
-    transform: translateX(100%);
-        }
-  100% {
-    transform: translateX(0%);
-        }
-    }
 }
 
 :root {

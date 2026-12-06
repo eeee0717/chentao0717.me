@@ -49,34 +49,32 @@ export function HomeBento({ data }: HomeVariantProps) {
           <Card className="justify-between bg-secondary-background lg:col-span-7">
             <CardHeader className="gap-4">
               <CardTitle className="text-4xl leading-[1.08] tracking-tight sm:text-5xl">
-                Hey, I am
+                你好，我是
                 <span className="mt-2 block w-fit rounded-base border-2 border-border bg-main px-3 py-1 text-main-foreground shadow-shadow">
-                  槑囿脑袋.
+                  槑囿脑袋。
                 </span>
               </CardTitle>
 
               <div className="space-y-3 text-[15px] leading-relaxed text-foreground/90">
                 <p>
-                  Currently studying for a graduate degree.
+                  目前就读硕士研究生。
                 </p>
                 <p>
-                  Core Developer of
-                  {' '}
                   <ProjectPill project={cherryStudio} />
-                  .
-                  <br />
-                  Contributor of
+                  {' '}
+                  核心开发者，同时参与
                   {' '}
                   {contribProjects.map(project => (
                     <ProjectPill key={project.name} project={project} />
                   ))}
-                  .
+                  {' '}
+                  等开源项目。
                 </p>
                 <p>
-                  Dreaming up ideas and making them come true is where my passion lies. Outside of programming, I enjoy photography and travelling — currently in
+                  热爱折腾想法并把它们变成现实。写代码之外，喜欢摄影与旅行 —— 当前坐标
                   {' '}
                   {data.currentCity}
-                  .
+                  。
                 </p>
               </div>
             </CardHeader>
@@ -88,34 +86,34 @@ export function HomeBento({ data }: HomeVariantProps) {
                   className={buttonVariants({ size: 'sm' })}
                 >
                   <BookOpen />
-                  Blogs
+                  博客
                 </a>
                 <a
                   href="/projects"
                   className={buttonVariants({ size: 'sm', variant: 'neutral' })}
                 >
                   <FolderGit2 />
-                  Projects
+                  项目
                 </a>
                 <a
                   href="/collections"
                   className={buttonVariants({ size: 'sm', variant: 'neutral' })}
                 >
                   <Layers />
-                  Collections
+                  收藏
                 </a>
                 <a
                   href="/photos"
                   className={buttonVariants({ size: 'sm', variant: 'neutral' })}
                 >
                   <Camera />
-                  Photos
+                  摄影
                 </a>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 border-t-2 border-border pt-3.5">
-                <span className="mr-1 font-mono text-xs font-heading uppercase opacity-70">
-                  Find me:
+                <span className="mr-1 font-mono text-xs font-heading opacity-70">
+                  找到我：
                 </span>
                 {SOCIAL_LINKS.map(item => (
                   <a
@@ -154,14 +152,14 @@ export function HomeBento({ data }: HomeVariantProps) {
                   />
                   <div className="min-w-0 flex-1 space-y-1">
                     <span className="inline-block rounded-base border-2 border-border bg-[#FACC00] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
-                      IN PROGRESS
+                      进行中
                     </span>
                     <p className="truncate text-sm font-heading group-hover:underline" title={current.name}>
                       {current.name}
                     </p>
                     {current.startDate && (
                       <p className="truncate font-mono text-[11px] opacity-70">
-                        since
+                        始于
                         {' '}
                         {current.startDate}
                       </p>

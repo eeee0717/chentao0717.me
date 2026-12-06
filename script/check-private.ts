@@ -61,11 +61,11 @@ function checkPrivateFiles(files: string[]): PrivateFile[] {
       continue
     }
 
-    // Check 2: File is in pages/private/ directory
-    if (file.startsWith('pages/private/')) {
+    // Check 2: File is in content/private/ directory
+    if (file.startsWith('content/private/')) {
       privateFiles.push({
         file,
-        reason: 'File is in pages/private/ directory',
+        reason: 'File is in content/private/ directory',
       })
       continue
     }

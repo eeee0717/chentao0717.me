@@ -5,23 +5,25 @@ import { buttonVariants } from '@/components/ui/button'
 import type { FriendEntry } from '@/lib/friendships'
 import { cn } from '@/lib/utils'
 
-export function FriendshipsView({ friends }: { friends: FriendEntry[] }) {
+export function FriendsView({ friends }: { friends: FriendEntry[] }) {
   return (
-    <SiteShell currentPath="/friendship">
+    <SiteShell currentPath="/friends">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="mb-8 rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge className="bg-main font-mono text-main-foreground">
-              FRIENDS //
+              共
               {' '}
               {friends.length}
+              {' '}
+              位
             </Badge>
           </div>
           <h1 className="text-4xl font-heading tracking-tight sm:text-5xl">
-            Friends
+            友链
           </h1>
           <p className="mt-1.5 text-sm opacity-75">
-            Friends I've met on the internet.
+            在互联网上认识的朋友们。
           </p>
         </div>
 
@@ -67,7 +69,7 @@ export function FriendshipsView({ friends }: { friends: FriendEntry[] }) {
         <div className="mt-8 flex flex-col justify-between gap-4 rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow sm:flex-row sm:items-center">
           <div className="space-y-1">
             <Badge variant="neutral" className="font-mono text-[11px]">
-              EXCHANGE LINKS
+              交换友链
             </Badge>
             <p className="font-mono text-xs opacity-80">
               槑囿脑袋 · https://chentao0717.cn
@@ -79,7 +81,7 @@ export function FriendshipsView({ friends }: { friends: FriendEntry[] }) {
             rel="noopener noreferrer"
             className={cn(buttonVariants({ variant: 'neutral', size: 'sm' }), 'font-mono')}
           >
-            friendships.yaml
+            申请友链
             <ArrowUpRight />
           </a>
         </div>
