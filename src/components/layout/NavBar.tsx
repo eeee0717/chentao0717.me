@@ -1,4 +1,5 @@
-import { Moon, Sun } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { toggleThemeWithTransition } from '@/logics'
@@ -17,6 +18,8 @@ const NAV_ITEMS = [
 ]
 
 export function NavBar({ currentPath, className }: NavBarProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
   return (
     <header
       className={cn(
@@ -90,8 +93,50 @@ export function NavBar({ currentPath, className }: NavBarProps) {
             <Sun className="hidden dark:block" aria-hidden="true" />
             <Moon className="block dark:hidden" aria-hidden="true" />
           </Button>
+          <Button
+            variant="neutral"
+            size="icon-sm"
+            className="md:hidden"
+            onClick={() => setMobileMenuOpen(prev => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-primary-nav"
+            aria-label={mobileMenuOpen ? '关闭导航菜单' : '打开导航菜单'}
+            title={mobileMenuOpen ? '关闭导航菜单' : '打开导航菜单'}
+          >
+            {mobileMenuOpen ? <X /> : <Menu />}
+          </Button>
         </div>
       </div>
+
+      {mobileMenuOpen && (
+        <nav
+          id="mobile-primary-nav"
+          aria-label="移动端主导航"
+          className="border-t-2 border-border bg-secondary-background px-4 py-3 md:hidden"
+        >
+          <div className="mx-auto grid max-w-6xl grid-cols-5 gap-1.5">
+            {NAV_ITEMS.map((item) => {
+              const isActive = currentPath?.startsWith(item.href)
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'rounded-base border-2 px-2 py-1.5 text-center text-xs font-heading transition-all',
+                    isActive
+                      ? 'border-border bg-main text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]'
+                      : 'border-border/40 bg-background text-foreground hover:border-border',
+                  )}
+                >
+                  {item.label}
+                </a>
+              )
+            })}
+          </div>
+        </nav>
+      )}
     </header>
   )
 }

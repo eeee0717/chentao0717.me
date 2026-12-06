@@ -11,7 +11,7 @@ import { SocialCard } from '../src/components/posts/SocialCard'
 import type { PostSummary } from '../src/lib/post-types'
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../src/lib/social-card-theme'
 
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
 const POSTS_DIR = path.join(ROOT_DIR, 'content/posts')
@@ -30,6 +30,7 @@ interface OgTarget {
   badgeLabel?: string
   railHero?: string
   railCta?: string
+  railBadge?: string
   showDate: boolean
 }
 
@@ -74,6 +75,7 @@ function collectTargets(): OgTarget[] {
     badgeLabel: 'CHENTAO0717.CN',
     railHero: '首页',
     railCta: '访问主页 ↗',
+    railBadge: '个人主页 · 1200×630',
     showDate: false,
   })
 
@@ -155,7 +157,7 @@ async function fetchGoogleFontWoff(family: string, weight: number, text?: string
 }
 
 async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
-  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT CHENTAO0717.CN 你好我是核心开发者记录全栈工程开源项目收藏与生活摄影博客文章登机牌封面扫码阅读全文访问主页欢迎前往 ·×↗…#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
+  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT CHENTAO0717.CN 你好我是核心开发者记录全栈工程开源项目收藏与生活摄影博客文章登机牌个人主页封面扫码阅读全文访问主页欢迎前往 ·×↗…#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
   const charSet = new Set(staticChars)
   for (const target of targets) {
     for (const ch of target.post.title)
@@ -174,6 +176,10 @@ async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
     }
     if (target.railCta) {
       for (const ch of target.railCta)
+        charSet.add(ch)
+    }
+    if (target.railBadge) {
+      for (const ch of target.railBadge)
         charSet.add(ch)
     }
   }
@@ -245,6 +251,7 @@ async function generateOg() {
         badgeLabel: target.badgeLabel,
         railHero: target.railHero,
         railCta: target.railCta,
+        railBadge: target.railBadge,
         showDate: target.showDate,
       }),
       {

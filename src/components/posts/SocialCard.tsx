@@ -56,6 +56,7 @@ export function SocialCard({
   badgeLabel,
   railHero,
   railCta,
+  railBadge,
   showDate = true,
 }: {
   post: PostSummary
@@ -66,6 +67,7 @@ export function SocialCard({
   badgeLabel?: string
   railHero?: string
   railCta?: string
+  railBadge?: string
   showDate?: boolean
 }) {
   const tokens = SOCIAL_CARD_THEME
@@ -294,7 +296,7 @@ export function SocialCard({
             <span style={{ position: 'absolute', bottom: -13, left: -14, width: 24, height: 24, borderRadius: 9999, backgroundColor: tokens.canvasBg, border: `3px solid ${tokens.border}`, display: 'flex' }} />
 
             <span style={{ display: 'flex', padding: '6px 12px', borderRadius: 6, border: `2.5px solid ${tokens.border}`, backgroundColor: '#FFFFFF', color: '#000000', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em' }}>
-              {mode === 'share' ? '登机牌' : '文章封面 · 1200×630'}
+              {railBadge ?? (mode === 'share' ? '登机牌' : '文章封面 · 1200×630')}
             </span>
 
             {mode === 'share'

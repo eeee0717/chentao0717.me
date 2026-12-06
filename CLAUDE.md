@@ -20,6 +20,7 @@ Personal website/blog for **槑囿脑袋** built with **Astro 7 (`output: 'stati
 - `/photos` ([src/pages/photos.astro](src/pages/photos.astro)) — 4-column Polaroid-style Masonry gallery from `photos/` + `.json` sidecars with Neobrutalism lightbox dialog
 - `/friends` ([src/pages/friends.astro](src/pages/friends.astro)) — Friend links from `src/data/friendships.yaml` (`/friendship` redirects to `/friends`)
 - `/404` ([src/pages/404.astro](src/pages/404.astro)) — Custom 404 page
+- `/rss.xml` ([src/pages/rss.xml.ts](src/pages/rss.xml.ts)) & `/sitemap-index.xml` — Static RSS feed (`@astrojs/rss`) and XML sitemap (`@astrojs/sitemap`)
 - `/api/health` ([src/pages/api/health.ts](src/pages/api/health.ts)) — On-demand Cloudflare Workers endpoint (`export const prerender = false`)
 
 ### Content & Data Sources
