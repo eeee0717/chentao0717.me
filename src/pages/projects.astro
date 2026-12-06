@@ -1,0 +1,16 @@
+---
+import { ProjectsView } from '@/components/projects/ProjectsView'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getProjectsData } from '@/lib/projects'
+
+const { description, categories, totalCount } = getProjectsData()
+---
+
+<BaseLayout title="Projects · 槑囿脑袋" description={description}>
+  <ProjectsView
+    client:load
+    description={description}
+    categories={categories}
+    totalCount={totalCount}
+  />
+</BaseLayout>

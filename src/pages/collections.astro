@@ -1,0 +1,11 @@
+---
+import { CollectionsView } from '@/components/collections/CollectionsView'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getCollectionsData } from '@/lib/collections'
+
+const { years, totalCount } = getCollectionsData()
+---
+
+<BaseLayout title="Collections · 槑囿脑袋" description="Movies, TV shows and books I've watched or read.">
+  <CollectionsView client:load years={years} totalCount={totalCount} />
+</BaseLayout>

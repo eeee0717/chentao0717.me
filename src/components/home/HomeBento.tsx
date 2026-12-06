@@ -90,24 +90,20 @@ export function HomeBento({ data }: HomeVariantProps) {
                   <BookOpen />
                   Blogs
                 </a>
-                <Button
-                  size="sm"
-                  variant="neutral"
-                  onClick={event => event.preventDefault()}
-                  title="Projects 将在 Phase 2 迁移"
+                <a
+                  href="/projects"
+                  className={buttonVariants({ size: 'sm', variant: 'neutral' })}
                 >
                   <FolderGit2 />
                   Projects
-                </Button>
-                <Button
-                  size="sm"
-                  variant="neutral"
-                  onClick={event => event.preventDefault()}
-                  title="Collections 将在 Phase 2 迁移"
+                </a>
+                <a
+                  href="/collections"
+                  className={buttonVariants({ size: 'sm', variant: 'neutral' })}
                 >
                   <Layers />
                   Collections
-                </Button>
+                </a>
                 <Button
                   size="sm"
                   variant="neutral"
@@ -146,8 +142,6 @@ export function HomeBento({ data }: HomeVariantProps) {
               {current && (
                 <a
                   href="/collections"
-                  onClick={event => event.preventDefault()}
-                  title="Collections 页面将在 Phase 2 迁移"
                   className={cn(
                     'group flex items-center gap-2.5 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none',
                     visitedPlaces.length ? 'sm:col-span-6' : 'sm:col-span-12',

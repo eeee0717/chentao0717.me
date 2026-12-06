@@ -12,11 +12,11 @@ interface NavBarProps {
 
 const NAV_ITEMS = [
   { label: 'Blogs', href: '/posts', live: true },
-  { label: 'Projects', href: '/projects', live: false },
-  { label: 'Collections', href: '/collections', live: false },
+  { label: 'Projects', href: '/projects', live: true },
+  { label: 'Collections', href: '/collections', live: true },
   { label: 'Photos', href: '/photos', live: false },
   { label: 'Demos', href: '/demos', live: false },
-  { label: 'Friends', href: '/friendship', live: false },
+  { label: 'Friends', href: '/friendship', live: true },
 ]
 
 export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBarProps) {
