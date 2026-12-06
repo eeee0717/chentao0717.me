@@ -128,7 +128,7 @@ function loadFootprints(): {
 
   return {
     totalPlaces: visited.length + residence.length,
-    currentCity: 'Hangzhou',
+    currentCity: '杭州',
     featuredCities: visited.slice(0, 12).map(place => place.label),
     recentPlaces: [...visited].reverse().map(place => place.label),
     footprintGroups,

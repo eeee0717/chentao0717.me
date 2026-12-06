@@ -72,7 +72,6 @@ export function HomeBento({ data }: HomeVariantProps) {
                 </p>
                 <p>
                   热爱折腾想法并把它们变成现实。写代码之外，喜欢摄影与旅行 —— 当前坐标
-                  {' '}
                   {data.currentCity}
                   。
                 </p>
