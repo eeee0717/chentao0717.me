@@ -312,24 +312,15 @@ export function PostDetailShell({
                   </nav>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <Button
-                    size="sm"
-                    variant="neutral"
-                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                    className="w-full font-mono"
-                  >
-                    <ArrowUp />
-                    Back to Top
-                  </Button>
-                  <a
-                    href="/posts"
-                    className={cn(buttonVariants({ variant: 'neutral', size: 'sm' }), 'w-full font-mono')}
-                  >
-                    <ArrowLeft />
-                    All Blogs
-                  </a>
-                </div>
+                <Button
+                  size="sm"
+                  variant="neutral"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="w-full font-mono"
+                >
+                  <ArrowUp />
+                  Back to Top
+                </Button>
               </aside>
             </div>
             )
