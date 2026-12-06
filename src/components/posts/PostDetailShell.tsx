@@ -165,10 +165,10 @@ export function PostDetailShell({
               type="button"
               onClick={() => setSummaryOpen(prev => !prev)}
               aria-expanded={summaryOpen}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 bg-[#FACC00] px-3.5 py-2 text-left font-mono text-xs font-heading text-black"
+              className="flex w-full cursor-pointer items-center justify-between gap-2 bg-foreground/[0.04] px-3.5 py-2 text-left font-mono text-xs font-heading text-foreground/80 transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="size-3.5" />
+                <Sparkles className="size-3.5 text-main" />
                 AI SUMMARY
               </span>
               <ChevronDown
@@ -176,7 +176,7 @@ export function PostDetailShell({
               />
             </button>
             {summaryOpen && (
-              <p className="border-t-2 border-border px-4 py-3 text-sm leading-relaxed opacity-90">
+              <p className="border-t-2 border-border/50 px-4 py-3 text-sm leading-relaxed text-foreground/80">
                 {post.summary}
               </p>
             )}
