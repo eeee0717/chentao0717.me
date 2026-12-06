@@ -143,7 +143,7 @@ export function SocialCard({
                     letterSpacing: '0.06em',
                   }}
                 >
-                  BLOG POST // #
+                  BLOG POST #
                   {post.postId}
                 </span>
 
@@ -247,7 +247,7 @@ export function SocialCard({
             <span style={{ position: 'absolute', bottom: -13, left: -14, width: 24, height: 24, borderRadius: 9999, backgroundColor: tokens.canvasBg, border: `3px solid ${tokens.border}`, display: 'block' }} />
 
             <span style={{ padding: '6px 12px', borderRadius: 6, border: `2.5px solid ${tokens.border}`, backgroundColor: '#FFFFFF', color: '#000000', fontSize: 12, fontWeight: 800, letterSpacing: '0.06em' }}>
-              {mode === 'share' ? 'BOARDING // READ' : 'OPEN GRAPH // 1200×630'}
+              {mode === 'share' ? 'BOARDING PASS' : 'OPEN GRAPH · 1200×630'}
             </span>
 
             {mode === 'share'

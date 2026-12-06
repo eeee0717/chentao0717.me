@@ -128,7 +128,7 @@ export function ShareCardDialog({ post }: { post: PostSummary }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-[calc(100%-2rem)] bg-secondary-background p-4 sm:max-w-3xl sm:p-6">
           <DialogTitle className="font-mono text-sm">
-            SHARE POSTER // #
+            SHARE POSTER #
             {post.postId}
           </DialogTitle>
           <DialogDescription className="sr-only">
