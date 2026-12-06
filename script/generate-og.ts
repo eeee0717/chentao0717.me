@@ -9,10 +9,11 @@ import satori from 'satori'
 import sharp from 'sharp'
 import { SiteOgCard } from '../src/components/posts/SiteOgCard'
 import { SocialCard } from '../src/components/posts/SocialCard'
+import { OSS_PROJECTS } from '../src/lib/home-types'
 import type { PostSummary } from '../src/lib/post-types'
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../src/lib/social-card-theme'
 
-const SCHEMA_VERSION = 4
+const SCHEMA_VERSION = 5
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
 const POSTS_DIR = path.join(ROOT_DIR, 'content/posts')
@@ -20,6 +21,7 @@ const OUTPUT_DIR = path.join(ROOT_DIR, 'public/og')
 const POSTS_OUTPUT_DIR = path.join(OUTPUT_DIR, 'posts')
 const MANIFEST_PATH = path.join(OUTPUT_DIR, '.manifest.json')
 const FONT_CACHE_DIR = path.join(ROOT_DIR, 'node_modules/.cache/og-fonts')
+const ICON_CACHE_DIR = path.join(ROOT_DIR, 'node_modules/.cache/og-icons')
 const AVATAR_PATH = path.join(ROOT_DIR, 'public/avatar.png')
 const FALLBACK_CJK_FONT = '/System/Library/Fonts/Supplemental/Arial Unicode.ttf'
 
@@ -212,6 +214,35 @@ async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
   }
 }
 
+async function loadProjectIcons(): Promise<Record<string, string>> {
+  const icons: Record<string, string> = {}
+  fs.mkdirSync(ICON_CACHE_DIR, { recursive: true })
+
+  for (const project of OSS_PROJECTS) {
+    const cacheFile = path.join(ICON_CACHE_DIR, `${sha256(project.icon)}.png`)
+    try {
+      let pngBuf: Buffer
+      if (fs.existsSync(cacheFile)) {
+        pngBuf = fs.readFileSync(cacheFile)
+      }
+      else {
+        const res = await fetch(project.icon)
+        if (!res.ok)
+          throw new Error(`HTTP ${res.status}`)
+        const rawBuf = Buffer.from(await res.arrayBuffer())
+        pngBuf = await sharp(rawBuf).resize(48, 48).png().toBuffer()
+        fs.writeFileSync(cacheFile, pngBuf)
+      }
+      icons[project.name] = `data:image/png;base64,${pngBuf.toString('base64')}`
+    }
+    catch (err) {
+      console.warn(`⚠️  Failed to load icon for ${project.name}:`, err instanceof Error ? err.message : err)
+    }
+  }
+
+  return icons
+}
+
 async function generateOg() {
   const force = process.argv.includes('--force')
   const targets = collectTargets()
@@ -242,10 +273,12 @@ async function generateOg() {
   }
 
   const fonts = await loadFonts(pending)
+  const needsSiteCard = pending.some(t => t.key === 'site')
+  const projectIcons = needsSiteCard ? await loadProjectIcons() : {}
 
   for (const target of pending) {
     const cardElement = target.key === 'site'
-      ? React.createElement(SiteOgCard, { avatarSrc: avatarUri })
+      ? React.createElement(SiteOgCard, { avatarSrc: avatarUri, projectIcons })
       : React.createElement(SocialCard, {
         post: target.post,
         mode: 'og',

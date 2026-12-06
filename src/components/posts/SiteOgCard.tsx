@@ -1,3 +1,4 @@
+import { OSS_PROJECTS } from '@/lib/home-types'
 import {
   SOCIAL_CARD_HEIGHT,
   SOCIAL_CARD_THEME,
@@ -48,8 +49,16 @@ const BARCODE_BARS = [
   { x: 233, w: 7 },
 ]
 
-export function SiteOgCard({ avatarSrc = '/avatar.png' }: { avatarSrc?: string }) {
+export function SiteOgCard({
+  avatarSrc = '/avatar.png',
+  projectIcons,
+}: {
+  avatarSrc?: string
+  projectIcons?: Record<string, string>
+}) {
   const tokens = SOCIAL_CARD_THEME
+  const [cherryStudio, ...contribProjects] = OSS_PROJECTS
+  const cherryIcon = projectIcons?.[cherryStudio.name] ?? cherryStudio.icon
 
   return (
     <div
@@ -164,6 +173,8 @@ export function SiteOgCard({ avatarSrc = '/avatar.png' }: { avatarSrc?: string }
                 <span
                   style={{
                     display: 'flex',
+                    alignItems: 'center',
+                    gap: 7,
                     padding: '5px 11px',
                     borderRadius: 6,
                     border: `2.5px solid ${tokens.border}`,
@@ -174,7 +185,16 @@ export function SiteOgCard({ avatarSrc = '/avatar.png' }: { avatarSrc?: string }
                     fontWeight: 700,
                   }}
                 >
-                  Cherry Studio
+                  {cherryIcon && (
+                    <img
+                      src={cherryIcon}
+                      alt=""
+                      width={18}
+                      height={18}
+                      style={{ width: 18, height: 18, borderRadius: 4, objectFit: 'cover', display: 'flex' }}
+                    />
+                  )}
+                  <span>{cherryStudio.name}</span>
                 </span>
               </div>
 
@@ -195,24 +215,38 @@ export function SiteOgCard({ avatarSrc = '/avatar.png' }: { avatarSrc?: string }
                 >
                   Contributor
                 </span>
-                {['scratch', 'OpenCLI', 'BewlyBewly'].map(project => (
-                  <span
-                    key={project}
-                    style={{
-                      display: 'flex',
-                      padding: '5px 11px',
-                      borderRadius: 6,
-                      border: `2.5px solid ${tokens.border}`,
-                      backgroundColor: '#FFFFFF',
-                      color: '#000000',
-                      fontFamily: MONO_FONT,
-                      fontSize: 14,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {project}
-                  </span>
-                ))}
+                {contribProjects.map((project) => {
+                  const iconSrc = projectIcons?.[project.name] ?? project.icon
+                  return (
+                    <span
+                      key={project.name}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 7,
+                        padding: '5px 11px',
+                        borderRadius: 6,
+                        border: `2.5px solid ${tokens.border}`,
+                        backgroundColor: '#FFFFFF',
+                        color: '#000000',
+                        fontFamily: MONO_FONT,
+                        fontSize: 14,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {iconSrc && (
+                        <img
+                          src={iconSrc}
+                          alt=""
+                          width={18}
+                          height={18}
+                          style={{ width: 18, height: 18, borderRadius: 4, objectFit: 'cover', display: 'flex' }}
+                        />
+                      )}
+                      <span>{project.name}</span>
+                    </span>
+                  )
+                })}
               </div>
             </div>
 
