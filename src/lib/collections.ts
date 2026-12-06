@@ -1,5 +1,5 @@
-import { decode as decodeBlurhash } from 'blurhash'
 import { parse as parseYaml } from 'yaml'
+import { blurhashToCssGradient } from './blurhash'
 import coverBlurhashes from '@/data/collection-covers.json'
 import collectionsRaw from '@/data/collections.yaml?raw'
 
@@ -35,36 +35,6 @@ interface RawCollectionItem {
 }
 
 const blurhashMap = coverBlurhashes as Record<string, string>
-
-function blurhashToCssGradient(hash?: string): string | undefined {
-  if (!hash)
-    return undefined
-
-  try {
-    const width = 4
-    const height = 3
-    const pixels = decodeBlurhash(hash, width, height)
-    const rowColors: string[] = []
-
-    for (let y = 0; y < height; y++) {
-      let r = 0
-      let g = 0
-      let b = 0
-      for (let x = 0; x < width; x++) {
-        const idx = (y * width + x) * 4
-        r += pixels[idx]
-        g += pixels[idx + 1]
-        b += pixels[idx + 2]
-      }
-      rowColors.push(`rgb(${Math.round(r / width)}, ${Math.round(g / width)}, ${Math.round(b / width)})`)
-    }
-
-    return `linear-gradient(180deg, ${rowColors.join(', ')})`
-  }
-  catch {
-    return undefined
-  }
-}
 
 function stripYear(date: string, year: string): string {
   return date.startsWith(`${year}-`) ? date.slice(year.length + 1) : date

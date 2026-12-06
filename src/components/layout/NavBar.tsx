@@ -11,12 +11,11 @@ interface NavBarProps {
 }
 
 const NAV_ITEMS = [
-  { label: 'Blogs', href: '/posts', live: true },
-  { label: 'Projects', href: '/projects', live: true },
-  { label: 'Collections', href: '/collections', live: true },
-  { label: 'Photos', href: '/photos', live: false },
-  { label: 'Demos', href: '/demos', live: false },
-  { label: 'Friends', href: '/friendship', live: true },
+  { label: 'Blogs', href: '/posts' },
+  { label: 'Projects', href: '/projects' },
+  { label: 'Collections', href: '/collections' },
+  { label: 'Photos', href: '/photos' },
+  { label: 'Friends', href: '/friendship' },
 ]
 
 export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBarProps) {
@@ -41,14 +40,12 @@ export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBar
           className="hidden items-center gap-1.5 md:flex"
         >
           {NAV_ITEMS.map((item) => {
-            const isActive = item.live && currentPath?.startsWith(item.href)
+            const isActive = currentPath?.startsWith(item.href)
             return (
               <a
                 key={item.label}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                title={item.live ? item.label : `${item.label}（子页面将在后续阶段迁移）`}
-                onClick={item.live ? undefined : event => event.preventDefault()}
                 className={cn(
                   'rounded-base border-2 px-3 py-1.5 text-sm font-heading transition-all',
                   isActive

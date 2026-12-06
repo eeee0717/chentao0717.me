@@ -10,5 +10,5 @@
     }
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "node_modules", "script/markdown-typography.ts", "demo/data.ts"]
+  "exclude": ["dist", "node_modules", "script/markdown-typography.ts"]
 }

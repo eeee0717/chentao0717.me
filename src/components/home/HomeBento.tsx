@@ -1,7 +1,7 @@
 import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers } from 'lucide-react'
 import { TerminalProfileCard } from '@/components/home/TerminalProfileCard'
 import { TravelFlipCard } from '@/components/home/TravelFlipCard'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -104,15 +104,13 @@ export function HomeBento({ data }: HomeVariantProps) {
                   <Layers />
                   Collections
                 </a>
-                <Button
-                  size="sm"
-                  variant="neutral"
-                  onClick={event => event.preventDefault()}
-                  title="Photos 将在 Phase 3 迁移"
+                <a
+                  href="/photos"
+                  className={buttonVariants({ size: 'sm', variant: 'neutral' })}
                 >
                   <Camera />
                   Photos
-                </Button>
+                </a>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 border-t-2 border-border pt-3.5">

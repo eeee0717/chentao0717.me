@@ -1,0 +1,11 @@
+---
+import { PhotosGallery } from '@/components/photos/PhotosGallery'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getPhotos } from '@/lib/photos'
+
+const photos = getPhotos()
+---
+
+<BaseLayout title="Photos · 槑囿脑袋" description="Moments captured along the way.">
+  <PhotosGallery client:load photos={photos} />
+</BaseLayout>
