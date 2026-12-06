@@ -4,7 +4,7 @@
   "packageManager": "pnpm@10.26.2",
   "scripts": {
     "dev": "node script/generate-post-ids.mjs && astro dev --port 3333",
-    "build": "node script/generate-post-ids.mjs && astro build",
+    "build": "node script/generate-post-ids.mjs && tsx script/generate-og.ts && astro build",
     "preview": "astro preview",
     "cf:dev": "astro build && wrangler dev",
     "check": "astro check",
@@ -12,7 +12,8 @@
     "post:ids": "node script/generate-post-ids.mjs",
     "summary": "tsx script/generate-ai-summary.ts",
     "photos": "tsx script/process-photos.ts",
-    "covers": "tsx script/process-collection-covers.ts"
+    "covers": "tsx script/process-collection-covers.ts",
+    "og": "tsx script/generate-og.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "latest",
@@ -53,6 +54,7 @@
     "fs-extra": "^11.2.0",
     "gray-matter": "^4.0.3",
     "lint-staged": "^15.2.2",
+    "satori": "^0.64.3",
     "sharp": "^0.34.5",
     "shiki": "^3.20.0",
     "simple-git-hooks": "^2.11.1",

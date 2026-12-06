@@ -74,6 +74,7 @@ pnpm post:ids   # Ensure every post has a unique numeric postId
 pnpm summary     # Generate AI summaries for markdown posts
 pnpm photos      # Compress photos/ and regenerate .json blurhash sidecars
 pnpm covers      # Compress public/images/collections/ covers & sync collection-covers.json
+pnpm og          # Generate 1200x630 static OG PNGs (/og/site.png & /og/posts/{id}.png)
 ```
 
 ## Private Content & Git Hooks

@@ -54,3 +54,19 @@ export function getSocialCardTitleSize(title: string, hasSummary: boolean): numb
     return hasSummary ? 42 : 46
   return 36
 }
+
+export function truncateWeightedText(text: string, maxWeightedChars: number): string {
+  const normalized = text.replace(/\s+/g, ' ').trim()
+  let weight = 0
+  let result = ''
+
+  for (const ch of normalized) {
+    const chWeight = ch.charCodeAt(0) > 127 ? 1.7 : 1
+    if (weight + chWeight > maxWeightedChars)
+      return `${result.trimEnd()}…`
+    result += ch
+    weight += chWeight
+  }
+
+  return normalized
+}

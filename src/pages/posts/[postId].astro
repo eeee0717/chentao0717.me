@@ -25,6 +25,9 @@ const postSummary = toPostSummary(post)
 <BaseLayout
   title={`${postSummary.title} · 槑囿脑袋`}
   description={postSummary.summary ?? postSummary.title}
+  ogImage={`/og/posts/${postSummary.postId}.png`}
+  ogType="article"
+  publishedTime={postSummary.dateStr}
 >
   <PostDetailShell
     client:load

@@ -5,12 +5,22 @@ import '../styles/prose.css'
 interface Props {
   title?: string
   description?: string
+  ogImage?: string
+  ogType?: 'website' | 'article'
+  publishedTime?: string
 }
 
 const {
-  title = '槑囿脑袋 — Astro + React + Neobrutalism',
-  description = 'Phase 0 initialization shell for chentao0717.cn',
+  title = '槑囿脑袋',
+  description = 'Core Developer of Cherry Studio. Blogs, projects, collections, and photos by 槑囿脑袋.',
+  ogImage = '/og/site.png',
+  ogType = 'website',
+  publishedTime,
 } = Astro.props
+
+const siteOrigin = Astro.site ?? new URL('https://chentao0717.cn')
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString()
+const ogImageUrl = new URL(ogImage, siteOrigin).toString()
 ---
 
 <!doctype html>
@@ -19,11 +29,27 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
     <link rel="stylesheet" href="/fonts/geist/index.css" />
     <link rel="stylesheet" href="/fonts/source-serif-4/index.css" />
     <link rel="stylesheet" href="/fonts/noto-serif-sc/index.css" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="槑囿脑袋" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@chentao_007" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
     <script is:inline>
       (() => {
         try {

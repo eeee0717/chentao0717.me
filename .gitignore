@@ -17,6 +17,7 @@ src/data/sponsors-circles.json
 .env
 .env.dev
 public/basic_photos
+public/og/
 
 # Private content - not committed to Git
 pages/private/
