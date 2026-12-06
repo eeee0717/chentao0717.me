@@ -61,13 +61,8 @@ function transformNode(node: MdastNode) {
       if (/^<script\b/i.test(trimmed) && trimmed.includes('recapData'))
         continue
 
-      if (/^<RecapPoster\b/i.test(trimmed)) {
-        nextChildren.push({
-          type: 'html',
-          value: '<div class="recap-placeholder">Annual Recap Poster — migrating in Phase 4</div>',
-        })
+      if (/^<RecapPoster\b/i.test(trimmed))
         continue
-      }
     }
 
     if (child.type === 'text' && typeof child.value === 'string') {

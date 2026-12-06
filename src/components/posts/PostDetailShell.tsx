@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SiteShell } from '@/components/layout/SiteShell'
+import { ShareCardDialog } from '@/components/posts/ShareCardDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import type { PostHeading, PostSummary } from '@/lib/post-types'
@@ -139,6 +140,7 @@ export function PostDetailShell({
             <ArrowLeft />
             Blogs
           </a>
+          <ShareCardDialog post={post} />
         </div>
 
         <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs">

@@ -1,155 +1,82 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with this repository.
 
 ## Project Overview
 
-This is a personal website/blog built with Vue 3 and Vite, using Static Site Generation (SSG) for production builds. The site is primarily content-focused, with markdown files automatically converted to Vue components and routes.
+Personal website/blog for **槑囿脑袋** built with **Astro 7 (`output: 'static'`) + React 19 (`@astrojs/react`) + Tailwind CSS v4 + `@astrojs/cloudflare`** in a **Neobrutalism** design system (`neobrutalism.dev` components built on `@base-ui/react`).
 
-**Live site**: https://chentao0717.cn
+- **Live site**: https://chentao0717.cn
 
-## Core Architecture
+## Architecture & Routes
 
-### File-Based Routing System
+### Pages & Routing (`src/pages/`)
 
-- Routes are automatically generated from files in the `pages/` directory using `unplugin-vue-router`
-- Both `.vue` and `.md` files become routes
-- Markdown files are converted to Vue components via `unplugin-vue-markdown`
-- Route metadata is extracted from markdown frontmatter during build (see `vite.config.ts:50-61`)
+- `/` ([src/pages/index.astro](src/pages/index.astro)) — Single-viewport desktop Bento homepage (`HomeBento`, `TerminalProfileCard`, `TravelFlipCard`, live `IN PROGRESS` collection card)
+- `/posts` ([src/pages/posts/index.astro](src/pages/posts/index.astro)) — Blog archive (`PostsList` Cards layout with search & `All / 中文 / EN` filter)
+- `/posts/[postId]` ([src/pages/posts/[postId].astro](src/pages/posts/[postId].astro)) — Article reader (`PostDetailShell` with centered reading column, sticky right TOC sidebar, collapsible AI summary, `ShareCardDialog`, and prev/next navigation)
+- `/projects` ([src/pages/projects.astro](src/pages/projects.astro)) — Grouped project cards parsed from `pages/projects.md`
+- `/collections` ([src/pages/collections.astro](src/pages/collections.astro)) — Movies, TV shows, and books grid from `src/data/collections.yaml` with Blurhash placeholders, status filter, and rating sort
+- `/photos` ([src/pages/photos.astro](src/pages/photos.astro)) — 4-column Polaroid-style Masonry gallery from `photos/` + `.json` sidecars with Neobrutalism lightbox dialog
+- `/friendship` ([src/pages/friendship.astro](src/pages/friendship.astro)) — Friend links from `src/data/friendships.yaml`
+- `/404` ([src/pages/404.astro](src/pages/404.astro)) — Custom 404 page
+- `/api/health` ([src/pages/api/health.ts](src/pages/api/health.ts)) — On-demand Cloudflare Workers endpoint (`export const prerender = false`)
 
-### Markdown Processing Pipeline
+### Content & Data Sources
 
-Markdown files go through several transformations:
+- **Blog posts**: Stored in `pages/posts/*.md` and loaded via Astro Content Layer `glob()` in `src/content.config.ts` (note: `pages/diary.md` and `pages/diaries/**` stay excluded/hidden).
+- **Structured YAML/JSON data**:
+  - `src/data/collections.yaml` & `src/data/collection-covers.json`
+  - `src/data/friendships.yaml`
+  - `src/data/footprints.yaml`
+  - `pages/projects.md` (frontmatter parsed at build time)
+  - `photos/*.{jpg,jpeg}` & `photos/*.json`
 
-1. **Frontmatter extraction**: Using `gray-matter`, frontmatter is parsed and injected into route meta
-2. **Wrapper components**:
-   - Files in `/demo/` directory → wrapped with `WrapperDemo`
-   - All other markdown → wrapped with `WrapperPost`
-3. **Special directives**:
-   - `@layout-full-width` in markdown content removes prose wrapper classes
-   - `art: 'plum'|'dots'|'random'` in frontmatter adds decorative animations
+### Markdown Pipeline
 
-### Markdown Features
+Configured in `astro.config.mjs`:
 
-Configured markdown-it plugins provide:
+- **Remark**: `remark-magic-links` (`src/plugins/remark-magic-links.ts`) expands `{CherryStudio}`, `{OpenCLI}`, `{scratch}`, `{BewlyBewly}`, etc. and strips legacy `<script setup>` / `<RecapPoster>` Vue tags
+- **Rehype**: `rehype-typography` (`src/plugins/rehype-typography.ts`) applies Chinese spacing/punctuation normalization and adds `target="_blank" rel="noopener noreferrer"` on external links
+- **Syntax Highlighting**: Shiki dual theme (`vitesse-light` / `vitesse-dark`) styled in `src/styles/prose.css` with interactive Copy buttons in `PostDetailShell`
 
-- **Shiki syntax highlighting** with dual themes (vitesse-light/dark)
-- **TypeScript Twoslash** for interactive type hovers (requires explicit trigger)
-- **Anchor links** with `#` symbols inside headers
-- **Table of contents** via `[[toc]]` directive (levels 1-4)
-- **GitHub Alerts** for callouts/admonitions
-- **Magic Links**: Shortcuts like `CherryStudio`expand to full URLs (see `vite.config.ts:121-129`)
-- **Auto external links**: External URLs get `target="_blank" rel="noopener"`
+### Cloudflare Workers Constraints
 
-### Frontmatter Schema
+- `@astrojs/cloudflare` v14 defaults `prerenderEnvironment` to `'workerd'`.
+- Do **not** use `node:fs` in `src/lib/*` data loaders or Astro pages; read local files with Vite `?raw` / `import.meta.glob` imports or Astro Content Layer `glob()`.
 
-Standard blog post frontmatter (see `src/types.ts`):
+### Styling & Theme
 
-```yaml
----
-title: Post Title # Required
-date: 2025-01-16 # Required for posts
-lang: zh # Optional: 'zh' for Chinese
-duration: 10min # Optional: reading time
-type: blog # Optional: filters post type
-draft: true # Hides from post list
-private: true # Prevents Git commit (see below)
-art: connections|dots|random # Optional: decorative animation
----
-```
-
-### Private Content Protection
-
-Three ways to prevent content from being committed to Git:
-
-1. **Directory-based**: Place files in `pages/private/`
-2. **Naming convention**: Use `*.private.md` extension
-3. **Frontmatter flag**: Add `private: true`
-
-A pre-commit hook (`script/check-private.cjs`) blocks commits containing private content. Files matching patterns 1-2 are also gitignored.
-
-### Auto-Import System
-
-- **Vue APIs**: `ref`, `computed`, `onMounted`, etc. auto-imported
-- **Vue Router**: `useRouter`, `useRoute`, etc. via `unplugin-vue-router`
-- **VueUse**: All composables like `useDark`, `useStorage`
-- **Components**: All `.vue` files in `src/components/` auto-registered
-- **Icons**: Use `<i-{collection}-{name} />` syntax (e.g., `<i-ri-menu-2-fill />`)
-
-Path alias: `~/` resolves to `src/`
-
-### Styling Architecture
-
-- **UnoCSS** for utility-first styling (see `unocss.config.ts`)
-- Custom shortcuts: `bg-base`, `color-base`, `border-base` for theme-aware colors
-- Dynamic shortcuts: `btn-{color}` generates themed buttons
-- Fonts: Inter (sans), DM Mono (mono), Roboto Condensed, Bad Script (decorative)
-- Dark mode via `useDark()` composable with View Transition API animation
-
-### Static Site Generation
-
-- Uses `vite-ssg` for pre-rendering all routes at build time
-- Build output in `dist/` directory
-- Deployed to Netlify (configured in `netlify.toml`)
+- Design tokens and Neobrutalist surface/shadow/grid helpers live in `src/styles/globals.css`.
+- Reusable UI primitives live in `src/components/ui/` (`badge`, `button`, `card`, `dialog`, `image-card`, `input`, `marquee`, `tabs`).
+- Light/dark theme state persists in `localStorage` and toggles via View Transition radial animation in `src/logics/index.ts`.
 
 ## Development Commands
 
 ```bash
-# Development server (port 3333)
+# Development server (generates postIds, runs on :3333)
 pnpm dev
 
-# Production build
+# Typecheck & Astro diagnostics
+pnpm check
+
+# Production build (output in dist/)
 pnpm build
 
-# Preview production build
-pnpm preview
+# Local Cloudflare Workers preview (build + wrangler dev)
+pnpm cf:dev
 
-# Lint and auto-fix
+# ESLint check
 pnpm lint
 
-# Run Python utility script (for photos/data processing)
-pnpm py
+# Content & asset helper scripts
+pnpm post:ids   # Ensure every post has a unique numeric postId
+pnpm summary     # Generate AI summaries for markdown posts
+pnpm photos      # Compress photos/ and regenerate .json blurhash sidecars
+pnpm covers      # Compress public/images/collections/ covers & sync collection-covers.json
 ```
 
-## Key Technical Details
+## Private Content & Git Hooks
 
-### Route Filtering Logic
-
-When listing posts (see `src/components/ListPosts.vue:14`), routes are filtered by:
-
-- Path starts with `/posts`
-- Has `frontmatter.date`
-- NOT marked with `frontmatter.draft`
-- Matches `type` prop (e.g., `type: 'blog'`)
-
-### Global State
-
-- `isDark`: Dark mode state (persisted to localStorage)
-- `englishOnly`: Language filter state (persisted to localStorage as `chentao-english-only`)
-
-### Special Pages
-
-- `pages/projects.md`: Excluded from frontmatter extraction in routing (see `vite.config.ts:55`)
-- `demo/` directory: Uses special wrapper and different styling
-
-### Git Hooks
-
-Managed by `simple-git-hooks`:
-
-- **pre-commit**: Runs private content check, then `lint-staged`
-- **lint-staged**: Runs ESLint with auto-fix on all staged files
-
-To reinstall hooks after package.json changes:
-
-```bash
-npx simple-git-hooks
-```
-
-## Build Output
-
-The SSG build:
-
-1. Pre-renders all routes to static HTML
-2. Minifies output (`ssgOptions.formatting: 'minify'`)
-3. Generates `dist/` directory ready for static hosting
-4. Netlify redirects all routes to `/index.html` for SPA fallback
+- Private markdown files (`pages/private/`, `*.private.md`, or `private: true` frontmatter) are blocked from commits by `script/check-private.ts`.
+- `simple-git-hooks` runs `generate-ai-summary.ts`, `check-private.ts`, and `pnpm lint-staged` (`eslint --fix`) before every commit.

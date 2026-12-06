@@ -212,15 +212,3 @@
   font-size: 0.875rem;
   opacity: 0.9;
 }
-
-.nb-prose .recap-placeholder {
-  margin: 1.75rem 0;
-  padding: 1.25rem 1rem;
-  border: 2px dashed var(--border);
-  border-radius: var(--radius-base);
-  background-color: var(--background);
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  text-align: center;
-  opacity: 0.85;
-}
