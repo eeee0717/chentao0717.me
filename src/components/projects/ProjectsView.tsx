@@ -12,10 +12,8 @@ import {
   Stethoscope,
   Wrench,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
 import { SiteShell } from '@/components/layout/SiteShell'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import type { ProjectCategory, ProjectItem } from '@/lib/projects'
 import { cn } from '@/lib/utils'
 
@@ -109,13 +107,6 @@ export function ProjectsView({
   categories: ProjectCategory[]
   totalCount: number
 }) {
-  const [activeCategory, setActiveCategory] = useState<string>('all')
-
-  const visibleCategories = useMemo(
-    () => (activeCategory === 'all' ? categories : categories.filter(cat => cat.name === activeCategory)),
-    [categories, activeCategory],
-  )
-
   return (
     <SiteShell currentPath="/projects">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
@@ -133,43 +124,10 @@ export function ProjectsView({
           <p className="mt-1.5 text-sm opacity-75">
             {description}
           </p>
-
-          <div className="mt-5 flex flex-wrap items-center gap-1.5 border-t-2 border-border pt-4" role="group" aria-label="Category filter">
-            <Button
-              size="sm"
-              variant={activeCategory === 'all' ? 'default' : 'neutral'}
-              onClick={() => setActiveCategory('all')}
-              aria-pressed={activeCategory === 'all'}
-              className={cn(
-                'font-mono',
-                activeCategory !== 'all' && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-              )}
-            >
-              All
-            </Button>
-            {categories.map((category) => {
-              const active = activeCategory === category.name
-              return (
-                <Button
-                  key={category.name}
-                  size="sm"
-                  variant={active ? 'default' : 'neutral'}
-                  onClick={() => setActiveCategory(category.name)}
-                  aria-pressed={active}
-                  className={cn(
-                    'font-mono',
-                    !active && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-                  )}
-                >
-                  {category.name}
-                </Button>
-              )
-            })}
-          </div>
         </div>
 
         <div className="space-y-10">
-          {visibleCategories.map(category => (
+          {categories.map(category => (
             <section key={category.name} className="space-y-4">
               <div className="flex items-center gap-3">
                 <span className="rounded-base border-2 border-border bg-main px-3 py-1 font-mono text-sm font-heading text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]">
