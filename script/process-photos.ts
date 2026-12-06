@@ -47,6 +47,7 @@ function log(message: string, color: ColorName = 'reset'): void {
 
 async function generateBlurhash(imagePath: string): Promise<string> {
   const { data, info } = await sharp(imagePath)
+    .rotate()
     .resize(BLURHASH_SIZE, BLURHASH_SIZE, { fit: 'inside' })
     .ensureAlpha()
     .raw()
@@ -63,14 +64,18 @@ async function generateBlurhash(imagePath: string): Promise<string> {
 
 async function compressImage(inputPath: string): Promise<CompressResult> {
   const metadata = await sharp(inputPath).metadata()
-  const needsResize = (metadata.width ?? 0) > MAX_DIMENSION || (metadata.height ?? 0) > MAX_DIMENSION
+  const isRotated = metadata.orientation !== undefined && metadata.orientation >= 5
+  const effectiveWidth = isRotated ? metadata.height : metadata.width
+  const effectiveHeight = isRotated ? metadata.width : metadata.height
+  const needsResize = (effectiveWidth ?? 0) > MAX_DIMENSION || (effectiveHeight ?? 0) > MAX_DIMENSION
 
-  if (!needsResize) {
+  if (!needsResize && metadata.orientation === undefined) {
     // 检查是否需要压缩
     const stats = fs.statSync(inputPath)
     const tempPath = `${inputPath}.tmp`
 
     await sharp(inputPath)
+      .rotate()
       .jpeg({ quality: JPEG_QUALITY })
       .toFile(tempPath)
 
@@ -87,11 +92,12 @@ async function compressImage(inputPath: string): Promise<CompressResult> {
     }
   }
 
-  // 需要调整尺寸
+  // 需要调整尺寸或校正方向
   const stats = fs.statSync(inputPath)
   const tempPath = `${inputPath}.tmp`
 
   await sharp(inputPath)
+    .rotate()
     .resize(MAX_DIMENSION, MAX_DIMENSION, { fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: JPEG_QUALITY })
     .toFile(tempPath)
@@ -138,7 +144,7 @@ async function processPhotos(): Promise<void> {
 
       // 写入 sidecar JSON
       const jsonData = { ratio, blurhash }
-      fs.writeFileSync(jsonPath, JSON.stringify(jsonData, null, 2), 'utf-8')
+      fs.writeFileSync(jsonPath, `${JSON.stringify(jsonData, null, 2)}\n`, 'utf-8')
       jsonCount++
 
       const status = compressed ? `压缩 ${(savedBytes / 1024).toFixed(0)}KB` : '跳过'

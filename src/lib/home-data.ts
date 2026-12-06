@@ -22,6 +22,7 @@ interface RawFootprintCategory {
   places?: Array<{
     label: string
     coords?: string
+    from?: string
     current?: boolean
   }>
 }
@@ -118,6 +119,7 @@ function loadFootprints(): {
     const places = (category.places ?? []).map(place => ({
       label: place.label,
       coords: place.coords ? String(place.coords) : undefined,
+      from: place.from,
       current: Boolean(place.current),
     }))
     return {

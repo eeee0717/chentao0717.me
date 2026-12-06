@@ -59,6 +59,8 @@ export interface SiteOgCollection {
 export interface SiteOgTrip {
   label: string
   code: string
+  fromLabel?: string
+  fromCode?: string
   coords?: string
   tripNumber: number
 }
@@ -439,7 +441,7 @@ export function SiteOgCard({
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 2, paddingBottom: 2 }}>
                     <span style={{ display: 'flex', fontSize: 22, fontWeight: 900, lineHeight: 1, color: '#000000' }}>
-                      HGH
+                      {latestTrip.fromCode ?? 'HGH'}
                     </span>
                     <span style={{ display: 'flex', flex: 1, height: 2, borderTop: '2px dashed #00000055' }} />
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -453,7 +455,7 @@ export function SiteOgCard({
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '2px dashed #00000033', paddingTop: 6 }}>
                     <span style={{ display: 'flex', fontFamily: DISPLAY_FONT, fontSize: 13, fontWeight: 700, color: '#000000' }}>
-                      {`杭州 → ${latestTrip.label}`}
+                      {`${latestTrip.fromLabel ?? '杭州'} → ${latestTrip.label}`}
                     </span>
                     {latestTrip.coords && (
                       <span style={{ display: 'flex', fontSize: 10.5, fontWeight: 700, color: tokens.sheetMuted }}>

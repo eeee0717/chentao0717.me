@@ -19,6 +19,7 @@ const CITY_CODES: Record<string, string> = {
   上海: 'SHA',
   北京: 'PEK',
   杭州: 'HGH',
+  首尔: 'ICN',
 }
 
 const BARCODE_BARS = [
@@ -72,6 +73,8 @@ export function TravelFlipCard({
   const [flipped, setFlipped] = useState(false)
 
   const coordsLabel = formatCoords(place.coords)
+  const resolvedFromLabel = place.from ?? fromLabel
+  const resolvedFromCode = place.from ? getPlaceCode(place.from) : fromCode
   const destCode = getPlaceCode(place.label)
   const serial = `NO.${String(tripNumber).padStart(2, '0')}`
 
@@ -121,7 +124,7 @@ export function TravelFlipCard({
             </span>
 
             <div className="flex items-center gap-1.5 font-heading text-sm leading-none tracking-tight">
-              <span>{fromCode}</span>
+              <span>{resolvedFromCode}</span>
               <span className="h-px flex-1 border-t border-dashed border-foreground/35" aria-hidden="true" />
               <Plane className="size-3 shrink-0 text-[#05E17A]" />
               <span className="h-px flex-1 border-t border-dashed border-foreground/35" aria-hidden="true" />
@@ -130,7 +133,7 @@ export function TravelFlipCard({
 
             <div className="flex items-center justify-between gap-1 font-mono text-[10px] opacity-75">
               <span className="truncate">
-                {fromLabel}
+                {resolvedFromLabel}
                 {' '}
                 →
                 {' '}

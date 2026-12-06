@@ -43,6 +43,10 @@
     - label: 嘉兴
       coords: 30.7527,120.7502
 
+    - label: 首尔
+      coords: 37.5666791,126.9782914
+      from: 北京
+
 - label: Residence
   color: 'oklch(62.3% 0.214 259.815)'
   places:
@@ -70,9 +74,6 @@
   places:
     - label: 东京
       coords: 35.6812546,139.766706
-
-    - label: 首尔
-      coords: 37.5666791,126.9782914
 
     - label: 济州岛
       coords: 33.4996,126.5312

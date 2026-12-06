@@ -46,6 +46,7 @@ const CITY_CODES: Record<string, string> = {
   上海: 'SHA',
   北京: 'PEK',
   杭州: 'HGH',
+  首尔: 'ICN',
 }
 
 interface RawCollectionYamlItem {
@@ -57,7 +58,7 @@ interface RawCollectionYamlItem {
 
 interface RawFootprintYamlCategory {
   label: string
-  places?: Array<{ label: string, coords?: string }>
+  places?: Array<{ label: string, coords?: string, from?: string }>
 }
 
 interface SiteLiveMeta {
@@ -109,9 +110,12 @@ function loadSiteLiveMeta(): SiteLiveMeta {
     const visited = categories.find(c => c.label === 'Visited')?.places ?? []
     const last = visited.at(-1)
     if (last) {
+      const fromLabel = last.from ?? '杭州'
       latestTrip = {
         label: last.label,
         code: CITY_CODES[last.label] ?? 'DST',
+        fromLabel,
+        fromCode: CITY_CODES[fromLabel] ?? 'HGH',
         coords: formatCoords(last.coords ? String(last.coords) : undefined),
         tripNumber: visited.length,
       }
@@ -290,6 +294,10 @@ async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
     }
     if (target.siteMeta?.latestTrip?.label) {
       for (const ch of target.siteMeta.latestTrip.label)
+        charSet.add(ch)
+    }
+    if (target.siteMeta?.latestTrip?.fromLabel) {
+      for (const ch of target.siteMeta.latestTrip.fromLabel)
         charSet.add(ch)
     }
   }

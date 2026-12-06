@@ -20,6 +20,7 @@ export interface HomeCollectionItem {
 export interface HomeFootprintPlace {
   label: string
   coords?: string
+  from?: string
   current?: boolean
 }
 
