@@ -1,11 +1,9 @@
-import type { MouseEvent } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { toggleThemeWithTransition } from '@/logics'
 
 interface NavBarProps {
-  isDark: boolean
-  onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void
   currentPath?: string
   className?: string
 }
@@ -18,7 +16,7 @@ const NAV_ITEMS = [
   { label: '友链', href: '/friends' },
 ]
 
-export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBarProps) {
+export function NavBar({ currentPath, className }: NavBarProps) {
   return (
     <header
       className={cn(
@@ -85,11 +83,12 @@ export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBar
           <Button
             variant="default"
             size="icon-sm"
-            onClick={onToggleTheme}
+            onClick={event => toggleThemeWithTransition(event.nativeEvent)}
             aria-label="切换浅色/深色主题"
-            title={isDark ? '切换浅色模式' : '切换深色模式'}
+            title="切换浅色 / 深色模式"
           >
-            {isDark ? <Sun /> : <Moon />}
+            <Sun className="hidden dark:block" aria-hidden="true" />
+            <Moon className="block dark:hidden" aria-hidden="true" />
           </Button>
         </div>
       </div>

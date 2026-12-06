@@ -1,7 +1,5 @@
-import type { MouseEvent, ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { NavBar } from '@/components/layout/NavBar'
-import { getStoredTheme, toggleThemeWithTransition } from '@/logics'
 
 interface SiteShellProps {
   currentPath?: string
@@ -10,20 +8,9 @@ interface SiteShellProps {
 }
 
 export function SiteShell({ currentPath, footerExtra, children }: SiteShellProps) {
-  const [isDark, setIsDark] = useState(false)
-
-  useEffect(() => {
-    setIsDark(getStoredTheme())
-  }, [])
-
-  function handleToggleTheme(event: MouseEvent<HTMLButtonElement>) {
-    const nextDark = toggleThemeWithTransition(event.nativeEvent)
-    setIsDark(nextDark)
-  }
-
   return (
     <div className="bg-dot-grid flex min-h-dvh flex-col">
-      <NavBar isDark={isDark} onToggleTheme={handleToggleTheme} currentPath={currentPath} />
+      <NavBar currentPath={currentPath} />
 
       <main className="flex-1">
         {children}

@@ -1,25 +1,11 @@
-import type { MouseEvent } from 'react'
-import { useEffect, useState } from 'react'
 import { HomeBento } from '@/components/home/HomeBento'
 import { NavBar } from '@/components/layout/NavBar'
 import type { HomeData } from '@/lib/home-types'
-import { getStoredTheme, toggleThemeWithTransition } from '@/logics'
 
 export function HomePage({ data }: { data: HomeData }) {
-  const [isDark, setIsDark] = useState(false)
-
-  useEffect(() => {
-    setIsDark(getStoredTheme())
-  }, [])
-
-  function handleToggleTheme(event: MouseEvent<HTMLButtonElement>) {
-    const nextDark = toggleThemeWithTransition(event.nativeEvent)
-    setIsDark(nextDark)
-  }
-
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <NavBar isDark={isDark} onToggleTheme={handleToggleTheme} />
+      <NavBar />
 
       <main className="flex min-h-0 flex-1 flex-col">
         <HomeBento data={data} />
