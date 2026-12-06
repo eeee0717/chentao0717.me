@@ -103,9 +103,8 @@ export function TerminalProfileCard({
                 <a
                   key={post.postId}
                   href={`/posts/${post.postId}`}
-                  onClick={event => event.preventDefault()}
                   tabIndex={activeTab === 'posts.log' ? 0 : -1}
-                  title={`${post.title}（博文详情页将在 Phase 1 迁移）`}
+                  title={post.title}
                   className="group flex items-center justify-between gap-2 rounded-base border border-white/15 bg-white/5 px-2.5 py-1.5 transition-colors hover:border-[#FACC00] hover:bg-white/10"
                 >
                   <div className="flex min-w-0 items-center gap-2">

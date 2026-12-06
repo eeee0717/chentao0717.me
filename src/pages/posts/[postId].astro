@@ -1,0 +1,38 @@
+---
+import { render } from 'astro:content'
+import { PostDetailShell } from '@/components/posts/PostDetailShell'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getPublishedPosts, toPostSummary } from '@/lib/posts'
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts()
+
+  return posts.map((post, index) => ({
+    params: { postId: post.data.postId },
+    props: {
+      post,
+      prevPost: index > 0 ? toPostSummary(posts[index - 1]) : undefined,
+      nextPost: index < posts.length - 1 ? toPostSummary(posts[index + 1]) : undefined,
+    },
+  }))
+}
+
+const { post, prevPost, nextPost } = Astro.props
+const { Content, headings } = await render(post)
+const postSummary = toPostSummary(post)
+---
+
+<BaseLayout
+  title={`${postSummary.title} · 槑囿脑袋`}
+  description={postSummary.summary ?? postSummary.title}
+>
+  <PostDetailShell
+    client:load
+    post={postSummary}
+    headings={headings}
+    prevPost={prevPost}
+    nextPost={nextPost}
+  >
+    <Content />
+  </PostDetailShell>
+</BaseLayout>

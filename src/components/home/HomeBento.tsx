@@ -1,7 +1,7 @@
 import { ArrowUpRight, BookOpen, Camera, FolderGit2, Layers } from 'lucide-react'
 import { TerminalProfileCard } from '@/components/home/TerminalProfileCard'
 import { TravelFlipCard } from '@/components/home/TravelFlipCard'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -83,14 +83,13 @@ export function HomeBento({ data }: HomeVariantProps) {
 
             <CardContent className="space-y-4">
               <div className="flex flex-wrap gap-2.5">
-                <Button
-                  size="sm"
-                  onClick={event => event.preventDefault()}
-                  title="Blogs 将在 Phase 1 迁移"
+                <a
+                  href="/posts"
+                  className={buttonVariants({ size: 'sm' })}
                 >
                   <BookOpen />
                   Blogs
-                </Button>
+                </a>
                 <Button
                   size="sm"
                   variant="neutral"

@@ -1,0 +1,12 @@
+---
+import { PostsIndexPlayground } from '@/components/posts/PostsIndexPlayground'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getPublishedPosts, toPostSummary } from '@/lib/posts'
+
+const entries = await getPublishedPosts()
+const posts = entries.map(toPostSummary)
+---
+
+<BaseLayout title="Blogs · 槑囿脑袋" description="Blog posts by 槑囿脑袋">
+  <PostsIndexPlayground client:load posts={posts} />
+</BaseLayout>

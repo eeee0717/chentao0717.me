@@ -6,19 +6,20 @@ import { cn } from '@/lib/utils'
 interface NavBarProps {
   isDark: boolean
   onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void
+  currentPath?: string
   className?: string
 }
 
 const NAV_ITEMS = [
-  { label: 'Blogs', href: '/posts' },
-  { label: 'Projects', href: '/projects' },
-  { label: 'Collections', href: '/collections' },
-  { label: 'Photos', href: '/photos' },
-  { label: 'Demos', href: '/demos' },
-  { label: 'Friends', href: '/friendship' },
+  { label: 'Blogs', href: '/posts', live: true },
+  { label: 'Projects', href: '/projects', live: false },
+  { label: 'Collections', href: '/collections', live: false },
+  { label: 'Photos', href: '/photos', live: false },
+  { label: 'Demos', href: '/demos', live: false },
+  { label: 'Friends', href: '/friendship', live: false },
 ]
 
-export function NavBar({ isDark, onToggleTheme, className }: NavBarProps) {
+export function NavBar({ isDark, onToggleTheme, currentPath, className }: NavBarProps) {
   return (
     <header
       className={cn(
@@ -39,17 +40,26 @@ export function NavBar({ isDark, onToggleTheme, className }: NavBarProps) {
           aria-label="Primary navigation"
           className="hidden items-center gap-1.5 md:flex"
         >
-          {NAV_ITEMS.map(item => (
-            <a
-              key={item.label}
-              href={item.href}
-              title={`${item.label}（子页面将在后续阶段迁移）`}
-              onClick={event => event.preventDefault()}
-              className="rounded-base border-2 border-transparent px-3 py-1.5 text-sm font-heading text-foreground transition-all hover:border-border hover:bg-background"
-            >
-              {item.label}
-            </a>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const isActive = item.live && currentPath?.startsWith(item.href)
+            return (
+              <a
+                key={item.label}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                title={item.live ? item.label : `${item.label}（子页面将在后续阶段迁移）`}
+                onClick={item.live ? undefined : event => event.preventDefault()}
+                className={cn(
+                  'rounded-base border-2 px-3 py-1.5 text-sm font-heading transition-all',
+                  isActive
+                    ? 'border-border bg-main text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]'
+                    : 'border-transparent text-foreground hover:border-border hover:bg-background',
+                )}
+              >
+                {item.label}
+              </a>
+            )
+          })}
         </nav>
 
         <div className="flex items-center gap-2">
