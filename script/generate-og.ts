@@ -7,11 +7,12 @@ import matter from 'gray-matter'
 import React from 'react'
 import satori from 'satori'
 import sharp from 'sharp'
+import { SiteOgCard } from '../src/components/posts/SiteOgCard'
 import { SocialCard } from '../src/components/posts/SocialCard'
 import type { PostSummary } from '../src/lib/post-types'
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../src/lib/social-card-theme'
 
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
 const POSTS_DIR = path.join(ROOT_DIR, 'content/posts')
@@ -157,7 +158,7 @@ async function fetchGoogleFontWoff(family: string, weight: number, text?: string
 }
 
 async function loadFonts(targets: OgTarget[]): Promise<SatoriFont[]> {
-  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT CHENTAO0717.CN 你好我是核心开发者记录全栈工程开源项目收藏与生活摄影博客文章登机牌个人主页封面扫码阅读全文访问主页欢迎前往 ·×↗…#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
+  const staticChars = '槑囿脑袋 @0x0717 ASTRO × REACT CHENTAO0717.CN 你好我是核心开发者记录全栈工程开源项目收藏与生活摄影博客文章登机牌个人主页杭州技术栈封面扫码阅读全文访问主页欢迎前往 ·×↗…#$0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,-.:/()（）《》【】「」“”‘’！？、，。：；— '
   const charSet = new Set(staticChars)
   for (const target of targets) {
     for (const ch of target.post.title)
@@ -243,8 +244,9 @@ async function generateOg() {
   const fonts = await loadFonts(pending)
 
   for (const target of pending) {
-    const svg = await satori(
-      React.createElement(SocialCard, {
+    const cardElement = target.key === 'site'
+      ? React.createElement(SiteOgCard, { avatarSrc: avatarUri })
+      : React.createElement(SocialCard, {
         post: target.post,
         mode: 'og',
         avatarSrc: avatarUri,
@@ -253,7 +255,10 @@ async function generateOg() {
         railCta: target.railCta,
         railBadge: target.railBadge,
         showDate: target.showDate,
-      }),
+      })
+
+    const svg = await satori(
+      cardElement,
       {
         width: SOCIAL_CARD_WIDTH,
         height: SOCIAL_CARD_HEIGHT,
