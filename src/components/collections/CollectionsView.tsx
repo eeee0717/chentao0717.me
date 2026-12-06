@@ -1,5 +1,6 @@
 import { ArrowDownWideNarrow, Clock, Search, Star } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
+import { BlurhashImage } from '@/components/common/BlurhashImage'
 import { SiteShell } from '@/components/layout/SiteShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -187,12 +188,9 @@ export function CollectionsView({
                       className="relative aspect-[2/3] overflow-hidden border-b-2 border-border bg-background bg-cover bg-center"
                       style={item.placeholderBg ? { backgroundImage: item.placeholderBg } : undefined}
                     >
-                      <img
+                      <BlurhashImage
                         src={item.cover}
                         alt={item.displayName}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover"
                       />
 
                       {item.status === 'in_progress' && (

@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { BlurhashImage } from '@/components/common/BlurhashImage'
 import { SiteShell } from '@/components/layout/SiteShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -89,12 +90,9 @@ export function PhotosGallery({ photos }: { photos: PhotoItem[] }) {
                     ...(photo.placeholderBg ? { backgroundImage: photo.placeholderBg } : {}),
                   }}
                 >
-                  <img
+                  <BlurhashImage
                     src={photo.src}
                     alt={altText}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2 border-t-2 border-border bg-secondary-background px-3 py-2 font-mono text-xs">
