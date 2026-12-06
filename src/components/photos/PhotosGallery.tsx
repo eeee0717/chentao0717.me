@@ -96,11 +96,14 @@ export function PhotosGallery({ photos }: { photos: PhotoItem[] }) {
                     decoding="async"
                     className="h-full w-full object-cover"
                   />
-                  {photo.dateStr && (
-                    <span className="pointer-events-none absolute right-2 bottom-2 rounded-base border-2 border-border bg-secondary-background/95 px-2 py-0.5 font-mono text-[10px] font-heading text-foreground opacity-0 transition-opacity group-hover:opacity-100">
-                      {photo.dateStr}
-                    </span>
-                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t-2 border-border bg-secondary-background px-3 py-2 font-mono text-xs">
+                  <span className="truncate font-heading opacity-85">
+                    {photo.dateStr ?? photo.id}
+                  </span>
+                  <span className="shrink-0 text-[11px] opacity-55">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
                 </div>
               </button>
             )
