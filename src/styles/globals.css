@@ -25,7 +25,6 @@
     --font-weight-base: 500;
     --font-weight-heading: 700;
     --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --font-serif: 'Source Serif 4 Variable', 'Noto Serif SC Variable', Georgia, serif;
     --shadow-shadow: var(--shadow);
     --animate-marquee: marquee 5s linear infinite;
     --animate-marquee2: marquee2 5s linear infinite;
