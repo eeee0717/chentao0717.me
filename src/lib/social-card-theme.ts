@@ -1,8 +1,16 @@
 export const SOCIAL_CARD_WIDTH = 1200
 export const SOCIAL_CARD_HEIGHT = 630
 
+export type SocialCardTemplateId = 'ticket' | 'zine' | 'terminal' | 'split'
 export type SocialCardThemeId = 'electric' | 'acid' | 'poster'
 export type SocialCardMode = 'share' | 'og'
+
+export const SOCIAL_CARD_TEMPLATES: Array<{ id: SocialCardTemplateId, label: string }> = [
+  { id: 'ticket', label: 'V1 · Ticket' },
+  { id: 'zine', label: 'V2 · Zine' },
+  { id: 'terminal', label: 'V3 · Terminal' },
+  { id: 'split', label: 'V4 · Split' },
+]
 
 export interface SocialCardTheme {
   id: SocialCardThemeId
