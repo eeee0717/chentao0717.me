@@ -1,5 +1,12 @@
-import { Menu, Moon, Sun, X } from 'lucide-react'
-import { useState } from 'react'
+import {
+  BookOpen,
+  Camera,
+  FolderGit2,
+  Layers,
+  Moon,
+  Sun,
+  Users,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { toggleThemeWithTransition } from '@/logics'
@@ -10,16 +17,14 @@ interface NavBarProps {
 }
 
 const NAV_ITEMS = [
-  { label: '博客', href: '/posts' },
-  { label: '项目', href: '/projects' },
-  { label: '收藏', href: '/collections' },
-  { label: '摄影', href: '/photos' },
-  { label: '友链', href: '/friends' },
+  { label: '博客', href: '/posts', icon: BookOpen },
+  { label: '项目', href: '/projects', icon: FolderGit2 },
+  { label: '收藏', href: '/collections', icon: Layers },
+  { label: '摄影', href: '/photos', icon: Camera },
+  { label: '友链', href: '/friends', icon: Users },
 ]
 
 export function NavBar({ currentPath, className }: NavBarProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-
   return (
     <header
       className={cn(
@@ -27,43 +32,48 @@ export function NavBar({ currentPath, className }: NavBarProps) {
         className,
       )}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6">
         <a
           href="/"
-          className="inline-flex items-center gap-2.5 rounded-base border-2 border-border bg-main px-3 py-1.5 text-sm font-heading text-main-foreground shadow-shadow transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+          className="inline-flex shrink-0 items-center rounded-base border-2 border-border bg-main px-2.5 py-1.5 text-sm font-heading text-main-foreground shadow-shadow transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none sm:gap-2.5 sm:px-3"
         >
-          <span className="inline-block size-2.5 rounded-full border-2 border-border bg-secondary-background" />
+          <span className="hidden size-2.5 rounded-full border-2 border-border bg-secondary-background sm:inline-block" />
           <span className="tracking-tight">槑囿脑袋</span>
         </a>
 
         <nav
           aria-label="主导航"
-          className="hidden items-center gap-1.5 md:flex"
+          className="flex items-center gap-1 sm:gap-1.5"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = currentPath?.startsWith(item.href)
+            const Icon = item.icon
             return (
               <a
                 key={item.label}
                 href={item.href}
+                title={item.label}
+                aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'rounded-base border-2 px-3 py-1.5 text-sm font-heading transition-all',
+                  'inline-flex size-8 items-center justify-center rounded-base border-2 font-heading transition-all md:h-auto md:w-auto md:px-3 md:py-1.5 md:text-sm',
                   isActive
                     ? 'border-border bg-main text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]'
                     : 'border-transparent text-foreground hover:border-border hover:bg-background',
                 )}
               >
-                {item.label}
+                <Icon className="size-4 md:hidden" aria-hidden="true" />
+                <span className="sr-only md:not-sr-only">{item.label}</span>
               </a>
             )
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="neutral"
             size="icon-sm"
+            className="hidden sm:inline-flex"
             aria-label="GitHub"
             title="GitHub (@eeee0717)"
             onClick={() => window.open('https://github.com/eeee0717', '_blank', 'noopener,noreferrer')}
@@ -75,6 +85,7 @@ export function NavBar({ currentPath, className }: NavBarProps) {
           <Button
             variant="neutral"
             size="icon-sm"
+            className="hidden sm:inline-flex"
             aria-label="Twitter / X"
             title="X (@chentao_007)"
             onClick={() => window.open('https://x.com/chentao_007', '_blank', 'noopener,noreferrer')}
@@ -93,50 +104,8 @@ export function NavBar({ currentPath, className }: NavBarProps) {
             <Sun className="hidden dark:block" aria-hidden="true" />
             <Moon className="block dark:hidden" aria-hidden="true" />
           </Button>
-          <Button
-            variant="neutral"
-            size="icon-sm"
-            className="md:hidden"
-            onClick={() => setMobileMenuOpen(prev => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-primary-nav"
-            aria-label={mobileMenuOpen ? '关闭导航菜单' : '打开导航菜单'}
-            title={mobileMenuOpen ? '关闭导航菜单' : '打开导航菜单'}
-          >
-            {mobileMenuOpen ? <X /> : <Menu />}
-          </Button>
         </div>
       </div>
-
-      {mobileMenuOpen && (
-        <nav
-          id="mobile-primary-nav"
-          aria-label="移动端主导航"
-          className="border-t-2 border-border bg-secondary-background px-4 py-3 md:hidden"
-        >
-          <div className="mx-auto grid max-w-6xl grid-cols-5 gap-1.5">
-            {NAV_ITEMS.map((item) => {
-              const isActive = currentPath?.startsWith(item.href)
-              return (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'rounded-base border-2 px-2 py-1.5 text-center text-xs font-heading transition-all',
-                    isActive
-                      ? 'border-border bg-main text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]'
-                      : 'border-border/40 bg-background text-foreground hover:border-border',
-                  )}
-                >
-                  {item.label}
-                </a>
-              )
-            })}
-          </div>
-        </nav>
-      )}
     </header>
   )
 }
