@@ -23,7 +23,7 @@ export interface SocialCardTheme {
 }
 
 export const SOCIAL_CARD_THEME: SocialCardTheme = {
-  canvasBg: '#5294FF',
+  canvasBg: '#00DC82',
   dotColor: 'rgba(0, 0, 0, 0.22)',
   sheetBg: '#FFFDF5',
   sheetText: '#0B0D12',
@@ -32,9 +32,9 @@ export const SOCIAL_CARD_THEME: SocialCardTheme = {
   shadow: '#000000',
   chromeBg: '#FACC00',
   chromeText: '#000000',
-  railBg: '#05E17A',
+  railBg: '#FF5E7E',
   railText: '#000000',
-  accentBar: '#5294FF',
+  accentBar: '#00DC82',
   badgeBg: '#000000',
   badgeText: '#FACC00',
   langBg: '#FF4D50',

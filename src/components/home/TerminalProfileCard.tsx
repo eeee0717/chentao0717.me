@@ -48,7 +48,7 @@ export function TerminalProfileCard({
         <div className="flex items-center gap-1.5">
           <span className="size-2.5 rounded-full border-2 border-border bg-secondary-background" />
           <span className="size-2.5 rounded-full border-2 border-border bg-[#FACC00]" />
-          <span className="size-2.5 rounded-full border-2 border-border bg-[#05E17A]" />
+          <span className="size-2.5 rounded-full border-2 border-border bg-[#FF5E7E]" />
         </div>
         <span className="truncate font-mono text-xs font-heading tracking-wide">
           chentao@hangzhou ~ %

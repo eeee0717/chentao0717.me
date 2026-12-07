@@ -88,7 +88,7 @@ export function PostsList({ posts }: { posts: PostSummary[] }) {
                 className="group block rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow transition-all hover:translate-x-1 hover:translate-y-1 hover:shadow-none"
               >
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <Badge className="bg-[#05E17A] font-mono text-black">最新</Badge>
+                  <Badge className="bg-[#FF5E7E] font-mono text-black">最新</Badge>
                   <Badge variant="neutral" className="font-mono">
                     {filteredPosts[0].year}
                   </Badge>

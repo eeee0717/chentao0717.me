@@ -31,27 +31,27 @@
 }
 
 :root {
-    --background: hsl(214, 95%, 93%);
+    --background: #EFFDF5;
     --secondary-background: oklch(100% 0 0);
-    --main: hsl(217, 100%, 66%);
+    --main: #00DC82;
     --ring: oklch(0% 0 0);
     --foreground: oklch(0% 0 0);
     --main-foreground: oklch(0% 0 0);
     --border: oklch(0% 0 0);
     --overlay: oklch(0% 0 0 / 0.8);
     --shadow: 4px 4px 0px 0px var(--border);
-    --chart-1: #5294FF;
-    --chart-2: #FF4D50;
+    --chart-1: #00DC82;
+    --chart-2: #FF5E7E;
     --chart-3: #FACC00;
-    --chart-4: #05E17A;
+    --chart-4: #5294FF;
     --chart-5: #7A83FF;
     --chart-active-dot: #000;
 }
 
 .dark {
-    --background: oklch(26.15% 0.025 262);
-    --secondary-background: oklch(21.5% 0.015 262);
-    --main: hsl(217, 100%, 66%);
+    --background: #232327;
+    --secondary-background: #18181B;
+    --main: #00DC82;
     --ring: oklch(100% 0 0);
     --foreground: oklch(94% 0 0);
     --main-foreground: oklch(0% 0 0);

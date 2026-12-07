@@ -153,7 +153,7 @@ export function SocialCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#FF4D50', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
             <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#FACC00', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
-            <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#05E17A', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
+            <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#00DC82', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

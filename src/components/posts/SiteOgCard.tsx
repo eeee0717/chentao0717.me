@@ -139,7 +139,7 @@ export function SiteOgCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#FF4D50', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
             <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#FACC00', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
-            <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#05E17A', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
+            <span style={{ width: 14, height: 14, borderRadius: 9999, backgroundColor: '#00DC82', border: `2.5px solid ${tokens.border}`, display: 'flex' }} />
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -181,7 +181,7 @@ export function SiteOgCard({
                     borderRadius: 6,
                     border: `2.5px solid ${tokens.border}`,
                     boxShadow: `3px 3px 0px 0px ${tokens.border}`,
-                    backgroundColor: '#5294FF',
+                    backgroundColor: '#00DC82',
                     color: '#000000',
                     fontFamily: MONO_FONT,
                     fontSize: 13,
@@ -284,7 +284,7 @@ export function SiteOgCard({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-                <span style={{ display: 'flex', color: '#05E17A', fontSize: 13, fontWeight: 700 }}>
+                <span style={{ display: 'flex', color: '#00DC82', fontSize: 13, fontWeight: 700 }}>
                   技术栈
                 </span>
                 <span style={{ display: 'flex', color: '#8B949E', fontSize: 12, fontWeight: 700 }}>
@@ -431,7 +431,7 @@ export function SiteOgCard({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ display: 'flex', padding: '3px 8px', borderRadius: 5, border: `2px solid ${tokens.border}`, backgroundColor: '#5294FF', color: '#000000', fontSize: 11, fontWeight: 700 }}>
+                    <span style={{ display: 'flex', padding: '3px 8px', borderRadius: 5, border: `2px solid ${tokens.border}`, backgroundColor: '#00DC82', color: '#000000', fontSize: 11, fontWeight: 700 }}>
                       最近足迹
                     </span>
                     <span style={{ display: 'flex', fontSize: 11, fontWeight: 700, color: tokens.sheetMuted }}>

@@ -99,7 +99,7 @@ export function TravelFlipCard({
       >
         <div className="col-start-1 row-start-1 flex flex-col justify-between rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow transition-shadow [backface-visibility:hidden] [-webkit-backface-visibility:hidden] group-hover:shadow-none">
           <div className="flex w-full items-center justify-between gap-1.5">
-            <span className="rounded-base border-2 border-border bg-[#05E17A] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
+            <span className="rounded-base border-2 border-border bg-[#FF5E7E] px-1.5 py-0.5 font-mono text-[10px] font-heading text-black">
               最近足迹
             </span>
             <Plane className="size-3.5 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -126,7 +126,7 @@ export function TravelFlipCard({
             <div className="flex items-center gap-1.5 font-heading text-sm leading-none tracking-tight">
               <span>{resolvedFromCode}</span>
               <span className="h-px flex-1 border-t border-dashed border-foreground/35" aria-hidden="true" />
-              <Plane className="size-3 shrink-0 text-[#05E17A]" />
+              <Plane className="size-3 shrink-0 text-[#FF5E7E]" />
               <span className="h-px flex-1 border-t border-dashed border-foreground/35" aria-hidden="true" />
               <span>{destCode}</span>
             </div>
@@ -143,7 +143,7 @@ export function TravelFlipCard({
             </div>
           </div>
 
-          <div className="relative flex w-[34%] shrink-0 flex-col items-center justify-between border-l-2 border-dashed border-border bg-[#05E17A] px-2 py-2 text-black">
+          <div className="relative flex w-[34%] shrink-0 flex-col items-center justify-between border-l-2 border-dashed border-border bg-[#FF5E7E] px-2 py-2 text-black">
             <span
               aria-hidden="true"
               className="absolute -top-[6px] -left-[6px] size-2.5 rounded-full border-2 border-border bg-background"
