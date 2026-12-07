@@ -212,7 +212,7 @@ function collectTargets(): OgTarget[] {
       dateStr,
       year: dateStr.slice(0, 4),
       duration: typeof data.duration === 'string' ? data.duration : undefined,
-      lang: data.lang === 'zh' ? 'zh' : 'en',
+      lang: data.lang === 'en' ? 'en' : 'zh',
       ai: Boolean(data.ai),
       summary: typeof data.summary === 'string' ? data.summary : undefined,
     }

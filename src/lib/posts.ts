@@ -35,9 +35,7 @@ export function toPostSummary(entry: PostEntry): PostSummary {
     year: isoDate.slice(0, 4),
     lang: entry.data.lang,
     duration: entry.data.duration,
-    type: entry.data.type,
     ai: entry.data.ai,
     summary: entry.data.summary,
-    image: entry.data.image,
   }
 }

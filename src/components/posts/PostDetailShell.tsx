@@ -230,7 +230,7 @@ export function PostDetailShell({
       <div className="rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow sm:p-9">
         <article
           ref={articleRef}
-          lang={post.lang === 'zh' ? 'zh-CN' : 'en'}
+          lang={post.lang === 'en' ? 'en' : 'zh-CN'}
           className="nb-prose"
         >
           {children}

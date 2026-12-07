@@ -3,9 +3,7 @@ title: nvim 快捷键速查
 postId: '1014'
 date: 2025-01-27 10:30:41
 lang: zh
-duration: 5min
-type: blog
-art: connections
+duration: 1min
 ---
 
 | 快捷键  | 用途                       |

@@ -11,14 +11,11 @@ const posts = defineCollection({
     title: z.string(),
     postId: z.union([z.string(), z.number()]).transform(val => String(val).trim()),
     date: z.coerce.date(),
-    lang: z.string().optional(),
+    lang: z.string().default('zh'),
     duration: z.string().optional(),
-    type: z.string().optional(),
     draft: z.boolean().optional(),
     ai: z.boolean().optional(),
     summary: z.string().optional(),
-    art: z.string().optional(),
-    image: z.string().optional(),
   }),
 })
 

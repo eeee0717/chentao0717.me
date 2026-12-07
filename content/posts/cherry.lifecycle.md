@@ -3,9 +3,7 @@ title: Cherry Studio V2 lifecycle 学习
 postId: '1023'
 date: 2026-04-18 14:58:25
 lang: zh
-duration: 30min
-type: blog
-art: connections
+duration: 11min
 ---
 
 ## Chapter 1

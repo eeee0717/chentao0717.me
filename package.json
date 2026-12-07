@@ -3,12 +3,12 @@
   "private": true,
   "packageManager": "pnpm@10.26.2",
   "scripts": {
-    "dev": "node script/generate-post-ids.mjs && astro dev --port 3333",
-    "build": "node script/generate-post-ids.mjs && tsx script/generate-og.ts && astro build",
+    "dev": "node script/sync-post-frontmatter.mjs && astro dev --port 3333",
+    "build": "node script/sync-post-frontmatter.mjs && tsx script/generate-og.ts && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
-    "post:ids": "node script/generate-post-ids.mjs",
+    "post:meta": "node script/sync-post-frontmatter.mjs",
     "summary": "tsx script/generate-ai-summary.ts",
     "photos": "tsx script/process-photos.ts",
     "covers": "tsx script/process-collection-covers.ts",
@@ -54,7 +54,7 @@
     "typescript": "^5.4.5"
   },
   "simple-git-hooks": {
-    "pre-commit": "npx tsx script/generate-ai-summary.ts && npx tsx script/check-private.ts && pnpm lint-staged"
+    "pre-commit": "node script/sync-post-frontmatter.mjs --staged && npx tsx script/generate-ai-summary.ts && npx tsx script/check-private.ts && pnpm lint-staged"
   },
   "lint-staged": {
     "*": "eslint --fix"

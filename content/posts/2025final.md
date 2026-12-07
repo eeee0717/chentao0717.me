@@ -3,9 +3,7 @@ title: 2025年终总结
 postId: '1002'
 date: 2025-12-26T00:00:00.000Z
 lang: zh
-duration: 17min
-type: blog
-art: connections
+duration: 8min
 ai: true
 summary: >-
   作者回顾了投身开源领域的一年，重点分享了从初识 Cherry Studio

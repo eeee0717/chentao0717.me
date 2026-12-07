@@ -3,10 +3,7 @@ title: Cherry Studio v1.6.0 知识库使用指南
 postId: '1003'
 date: 2025-09-04 20:40:34
 lang: zh
-duration: 10min
-type: blog
-image: https://chentao0717.cn/og/cherry-knowledge.jpg
-art: connections
+duration: 2min
 ---
 
 Cherry Studio 在1.6.0版本对知识库进行了重构，为后续更丰富的功能更新打下了基础。

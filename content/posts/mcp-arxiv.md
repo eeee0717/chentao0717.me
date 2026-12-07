@@ -3,10 +3,7 @@ title: Cherry Studio MCP with Arxiv
 postId: '1011'
 date: 2025-03-11 17:17:04
 lang: zh
-duration: 5min
-type: blog
-image: https://chentao0717.cn/og/mcp-arxiv.png
-art: connections
+duration: 1min
 ---
 
 今天我们来探索如何使用 Cherry Studio MCP 来实现 Arxiv 论文的下载和总结。

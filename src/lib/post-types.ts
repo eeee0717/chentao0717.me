@@ -8,10 +8,8 @@ export interface PostSummary {
   year: string
   lang?: string
   duration?: string
-  type?: string
   ai?: boolean
   summary?: string
-  image?: string
 }
 
 export interface PostHeading {

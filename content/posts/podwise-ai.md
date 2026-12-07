@@ -3,9 +3,7 @@ title: Podwise AI
 postId: '1015'
 date: 2024-05-25 16:35
 lang: zh
-duration: 5min
-type: blog
-art: connections
+duration: 4min
 ---
 
 ## 项目介绍

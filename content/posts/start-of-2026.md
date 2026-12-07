@@ -3,9 +3,7 @@ title: 2026年开年随笔
 postId: '1019'
 date: 2026-01-30T15:40:27.000Z
 lang: zh
-duration: 17min
-type: blog
-art: connections
+duration: 3min
 ai: true
 summary: >-
   作者回顾了2026年开年在Cherry项目重构中的高强度投入，分享了面对技术挑战与职业倦怠时，通过追剧和拼装高达进行自我调节的心路历程。文章展现了作者在压力下寻求平衡的状态，并明确了未来在科研、项目开发及实习规划上的清晰目标。

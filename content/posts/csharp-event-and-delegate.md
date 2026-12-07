@@ -3,9 +3,7 @@ title: 深入理解C#事件与委托
 postId: '1008'
 date: 2023-10-12T16:00:00.000+00:00
 lang: zh
-duration: 20min
-type: blog
-art: connections
+duration: 34min
 ---
 
 [原文链接](https://csharpindepth.com/Articles/Events)

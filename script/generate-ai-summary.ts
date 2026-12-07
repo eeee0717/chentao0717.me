@@ -200,7 +200,7 @@ async function main(): Promise<void> {
       const summary = await generateSummary(
         content,
         (frontmatter.title as string) || 'Untitled',
-        (frontmatter.lang as string) || 'en',
+        (frontmatter.lang as string) || 'zh',
       )
 
       writeSummaryToFile(file, content, summary)
