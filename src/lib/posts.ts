@@ -48,7 +48,7 @@ export function toPostSummary(entry: PostEntry): PostSummary {
     lang: entry.data.lang,
     duration: entry.data.duration,
     ai: entry.data.ai,
-    aiAssisted: entry.data.aiAssisted,
+    authorship: entry.data.authorship,
     summary: entry.data.summary,
   }
 }

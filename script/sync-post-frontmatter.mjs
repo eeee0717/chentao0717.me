@@ -11,7 +11,7 @@ const postIdPattern = /^\d+$/
 const minPostId = 1000
 const DATE_SENTINEL = '__CHENTAO_DATE_SENTINEL__'
 const REMOVED_KEYS = new Set(['art', 'type', 'image'])
-const KEY_ORDER = ['title', 'postId', 'date', 'lang', 'duration', 'draft', 'ai', 'aiAssisted', 'summary']
+const KEY_ORDER = ['title', 'postId', 'date', 'lang', 'duration', 'draft', 'ai', 'authorship', 'summary']
 
 function isPostFile(file) {
   const baseName = path.basename(file)

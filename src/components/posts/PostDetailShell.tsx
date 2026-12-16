@@ -13,9 +13,16 @@ import { SiteShell } from '@/components/layout/SiteShell'
 import { ShareCardDialog } from '@/components/posts/ShareCardDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import type { PostHeading, PostSummary } from '@/lib/post-types'
+import type { PostAuthorship, PostHeading, PostSummary } from '@/lib/post-types'
 import { formatPostDate } from '@/lib/post-types'
 import { cn } from '@/lib/utils'
+
+const AUTHORSHIP_LABELS: Record<PostAuthorship, string> = {
+  'human': '本文由人工撰写，无AI参与',
+  'assisted': '本文由人工撰写，AI辅助修改',
+  'ai-led': '本文由AI主写，人工审核修改',
+  'ai': '本文由AI生成',
+}
 
 export function PostDetailShell({
   post,
@@ -34,6 +41,7 @@ export function PostDetailShell({
   const [tocOpen, setTocOpen] = useState(false)
   const [activeId, setActiveId] = useState<string>('')
   const articleRef = useRef<HTMLElement | null>(null)
+  const authorship = post.authorship ?? 'human'
 
   const tocHeadings = useMemo(
     () => headings.filter(h => h.depth >= 2 && h.depth <= 3),
@@ -237,11 +245,9 @@ export function PostDetailShell({
           {children}
         </article>
         <div className="mt-8 flex items-center gap-2 border-t-2 border-dashed border-border/50 pt-4 font-mono text-xs text-foreground/70">
-          {Boolean(post.aiAssisted) && <Sparkles className="size-3.5 shrink-0 text-main" />}
-          {!post.aiAssisted && <PenLine className="size-3.5 shrink-0 text-foreground/60" />}
-          <span>
-            {post.aiAssisted ? '本文由人工撰写，AI辅助修改' : '本文由人工撰写，无AI参与'}
-          </span>
+          {authorship === 'human' && <PenLine className="size-3.5 shrink-0 text-foreground/60" />}
+          {authorship !== 'human' && <Sparkles className="size-3.5 shrink-0 text-main" />}
+          <span>{AUTHORSHIP_LABELS[authorship]}</span>
         </div>
       </div>
 

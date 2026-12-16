@@ -15,7 +15,7 @@ const posts = defineCollection({
     duration: z.string().optional(),
     draft: z.boolean().optional(),
     ai: z.boolean().optional(),
-    aiAssisted: z.boolean().default(false),
+    authorship: z.enum(['human', 'assisted', 'ai-led', 'ai']).default('human'),
     summary: z.string().optional(),
   }),
 })

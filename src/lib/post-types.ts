@@ -1,5 +1,7 @@
 import dayjs from 'dayjs'
 
+export type PostAuthorship = 'human' | 'assisted' | 'ai-led' | 'ai'
+
 export interface PostSummary {
   id: string
   postId: string
@@ -9,7 +11,7 @@ export interface PostSummary {
   lang?: string
   duration?: string
   ai?: boolean
-  aiAssisted?: boolean
+  authorship?: PostAuthorship
   summary?: string
 }
 
