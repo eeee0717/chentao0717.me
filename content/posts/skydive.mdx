@@ -1,0 +1,124 @@
+---
+title: 深入浅出OpenAI Skydive
+postId: '1026'
+date: 2026-12-16 18:48:00
+lang: zh
+duration: 7min
+aiAssisted: true
+---
+
+import { ArchitectureLoopDemo } from '@/components/mdx/skydive/ArchitectureLoopDemo'
+import { EmbodiedHierarchyDemo } from '@/components/mdx/skydive/EmbodiedHierarchyDemo'
+import { FutureRobotArchDemo } from '@/components/mdx/skydive/FutureRobotArchDemo'
+import { IncrementalPrefillDemo } from '@/components/mdx/skydive/IncrementalPrefillDemo'
+import { LatencyBudgetDemo } from '@/components/mdx/skydive/LatencyBudgetDemo'
+import { PreemptionDemo } from '@/components/mdx/skydive/PreemptionDemo'
+import { StreamingParadigmDemo } from '@/components/mdx/skydive/StreamingParadigmDemo'
+
+## 一、什么是 OpenAI Skydive？
+
+2026 年 12 月 14 日，OpenAI 推出了 [Skydive](https://openai.com/index/meet-skydive/)，这是一个基于 GPT-6.1 Terra 的全新 CUA 模式，实现了实时音视频流的全双工闭环（Fastest 档端到端延时 ~200 ms）。
+
+## 二、整体架构
+
+传统的 CUA（Computer-Using Agent）是串行执行的，需要「截图 → VLM → Action」，每一轮都需要阻塞等待，而 Skydive 是并行全双工的。
+
+<ArchitectureLoopDemo client:visible />
+
+对比两者的架构图可以很明显地看出不同：
+
+1. **传输层（WebRTC + SCTP）**：上行音视频通过 WebRTC 做持续推流，下行键鼠指令通过 SCTP 数据通道传输信令。
+2. **推理层流式化**：OpenAI 在模型层面上对 Terra 进行了改造，猜测变成了原生支持音视频推理 + 全双工多流自回归（Full-Duplex Multi-Stream Autoregressive），这样才能做到实时推理反馈。
+
+## 三、全双工多流自回归
+
+了解 Transformer 的都知道，现代模型的架构大多都是「整段 Prefill → 整段 Decode」：必须要等输入完整结束后，模型才开始输出。而 Skydive 接收到的输入是实时的音视频流，模型需要一边输入一边输出。这也是我比较好奇的点。
+
+### 3.1 时间片 + 增量预填充（Incremental Prefill）
+
+最核心的思路是将连续的时间转变为离散的时间片，比如以 5Hz（200ms）的频率为一拍：
+
+- 每一拍到达时，输入的音视频被编码为一个 token，通过 Incremental Prefill 添加到 KV Cache 中，这样也不需要重新计算整块，而是只计算增量的部分。
+- 而 Decode 则只需要基于增量的部分进行解码，输出 Action Token 即可。
+
+<IncrementalPrefillDemo client:visible />
+
+### 3.2 学术界的两种范式
+
+OpenAI 并没有公开 Skydive 使用的模型的具体架构，这里仅以学术界已验证的方案进行分析。
+
+1. **时间对齐交错单序列（Interleaved Streaming）**
+   - [VideoLLM-online](https://arxiv.org/abs/2406.11816)（CVPR 2024）：按时间片把 `[音视频 token / 输出 token]` 交替放在同一个序列。
+   - 优点：复用当前 Decoder-only 架构。
+   - 缺点：输入输出在单序列下存在错拍。
+
+   <StreamingParadigmDemo variant="interleaved" client:visible />
+
+2. **并行多流双轨（Multi-Stream Full-Duplex）**
+   - [Moshi](https://arxiv.org/abs/2410.00037)：全双工语音延时可以压到 160–200ms，输入输出在多条并行通道上同时推进，底层共享 Transformer 主干和时间轴。
+
+   <StreamingParadigmDemo variant="multistream" client:visible />
+
+> 从 Skydive 的实际体验来看，更倾向于用的是和 Moshi 一样的路线，当然也期待 OpenAI 发论文 / 博客看看能不能学习一下。
+
+### 3.3 中途抢占
+
+在实际使用中有一个很有意思的场景：先让 Skydive 去浏览器搜索「英伟达」，在它还没执行完时打断让它搜「苹果」，能很快响应修改。
+
+这同样得益于 3.1 节的时间片机制：
+
+- 前几拍里，模型已经开始流式输出搜索「英伟达」的 Action；
+- 下一拍到达时，此时（「搜苹果」）的音视频 token，通过 Incremental Prefill 立刻写入同一个 KV Cache；
+- 这一轮解码时，Attention 会注意到「搜英伟达」的历史状态与新指令，于是直接输出「中止 + 搜索苹果」的新 Action 完成矫正。
+
+<PreemptionDemo client:visible />
+
+## 四、为什么延时能压到 200ms？
+
+Skydive 是基于 Terra 的，而根据 [Artificial Analysis](https://artificialanalysis.ai/models/gpt-6-1-terra) 等第三方实测，在对话中即使关闭思考模式，TTFT 依旧需要 0.8s 左右，而 Skydive 的端到端却只需要 200ms，快了 4–5 倍。
+
+1. **「砍」链路冷启动**：Skydive 通过 LiveKit WebRTC + SCTP 维持长连接和常驻会话；增量 Prefill + KV Cache 让 Decode 极致减负，推理时间压缩到几十毫秒。
+2. **「砍」慢思考**：传统 CUA 对基模没有全部的掌控力，因此即使用最快最小的模型仍旧要走 CoT 的过程；而 OpenAI 可以为了 Skydive 重新特化 Terra，从架构上砍掉 CoT 和 RL 训练输出原生 Action Token，从行为模式上看，Terra 应该算是 System 1 了。
+
+<LatencyBudgetDemo client:visible />
+
+## 五、对具身智能意味着什么？
+
+Skydive 发布后，很快有人就拿来操作机器人了，当然他们目前只是用来在 GUI 上操控，一定程度上也是博眼球、蹭热点吧。但这肯定是不对的。
+
+### 5.1 System 1 & System 2
+
+虽然 Skydive 已经能做到 5Hz 了，但是为什么在具身智能上还是不行呢？在物理世界中 5Hz 远远不够，高速动态响应往往需要 50Hz–1000Hz（1–20ms），因此还是需要通过端侧的小模型来实现这部分行为的。
+
+如今具身智能的大脑并不是单个大模型就解决所有问题的，而是分层编排：
+
+- **System 2（慢思考 1–10Hz）**：VLM / LLM 做任务规划
+- **System 1（快思考 20–1kHz）**：VLA（Vision-Language-Action）模型，输出指令
+- **System 0（肌肉记忆 1kHz）**：WBC、MPC、伺服电机等
+
+业界近两年的具身基础模型也都在往「快慢双系统」收敛：
+
+- **[Figure Helix](https://www.figure.ai/helix)**：用 7B 的 VLM 当 System 2（~7–9Hz 理解语义与场景），驱动一个 80M 的端侧视觉运动策略作为 System 1（~200Hz 高频控制双手）。
+- **[NVIDIA GR00T N1](https://arxiv.org/abs/2503.14734)**：开源的人形机器人基础模型，明确拆成 VLM 慢规划（System 2）+ Diffusion Transformer 快执行（System 1）双系统架构。
+- **[Physical Intelligence π0（OpenPI）](https://github.com/Physical-Intelligence/openpi)**：用约 3B 的 VLM 主干结合 ~300M 的 Flow Matching Action Expert，高频输出 50Hz 连续动作块。
+
+<EmbodiedHierarchyDemo client:visible />
+
+### 5.2 Skydive 的启发
+
+Skydive 对 System 2 有非常重大的启发，证明多模态模型完全可以做到低延迟、全双工、支持随时抢占的流式闭环。
+
+具体对 RUA 的判断可以看[《从 Computer Use 到 Robot Use》](https://yusenthebot.github.io/blog/posts/from-computer-use-to-robot-use/)，写得非常详细。
+
+<FutureRobotArchDemo client:visible />
+
+## References
+
+- [OpenAI — Meet Skydive](https://openai.com/index/meet-skydive/)
+- [VideoLLM-online: Online Video Large Language Model for Streaming Video (CVPR 2024)](https://arxiv.org/abs/2406.11816)
+- [Moshi: a speech-text foundation model for real-time dialogue (Kyutai, 2024)](https://arxiv.org/abs/2410.00037)
+- [Artificial Analysis — GPT-6.1 Terra Benchmarks](https://artificialanalysis.ai/models/gpt-6-1-terra)
+- [Figure — Helix](https://www.figure.ai/helix)
+- [NVIDIA — GR00T N1: An Open Foundation Model for Generalist Humanoid Robots](https://arxiv.org/abs/2503.14734)
+- [Physical Intelligence — π0 / OpenPI](https://github.com/Physical-Intelligence/openpi)
+- [Yusen Xie — 从 Computer Use 到 Robot Use](https://yusenthebot.github.io/blog/posts/from-computer-use-to-robot-use/)

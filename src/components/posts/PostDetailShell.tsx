@@ -5,6 +5,7 @@ import {
   ArrowUp,
   ChevronDown,
   ListTree,
+  PenLine,
   Sparkles,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -235,6 +236,13 @@ export function PostDetailShell({
         >
           {children}
         </article>
+        <div className="mt-8 flex items-center gap-2 border-t-2 border-dashed border-border/50 pt-4 font-mono text-xs text-foreground/70">
+          {Boolean(post.aiAssisted) && <Sparkles className="size-3.5 shrink-0 text-main" />}
+          {!post.aiAssisted && <PenLine className="size-3.5 shrink-0 text-foreground/60" />}
+          <span>
+            {post.aiAssisted ? '本文由人工撰写，AI辅助修改' : '本文由人工撰写，无AI参与'}
+          </span>
+        </div>
       </div>
 
       {(prevPost || nextPost) && (

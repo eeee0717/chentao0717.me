@@ -9,6 +9,7 @@ export interface PostSummary {
   lang?: string
   duration?: string
   ai?: boolean
+  aiAssisted?: boolean
   summary?: string
 }
 

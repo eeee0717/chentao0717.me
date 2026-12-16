@@ -11,7 +11,7 @@ const SURFACE_CLASSES = {
 } as const
 
 export interface InteractiveStageProps {
-  title: string
+  title?: string
   badge?: string
   description?: string
   surface?: keyof typeof SURFACE_CLASSES
@@ -34,6 +34,8 @@ export function InteractiveStage({
   className,
   children,
 }: InteractiveStageProps) {
+  const showHeader = Boolean(title || description || onReset)
+
   return (
     <section
       className={cn(
@@ -41,37 +43,45 @@ export function InteractiveStage({
         className,
       )}
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-border bg-secondary-background px-4 py-3 sm:px-5">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge className="bg-main font-mono text-[10px] font-heading text-main-foreground">
-              <Sparkles className="size-3" />
-              {badge}
-            </Badge>
-            <h3 className="text-sm font-heading tracking-tight text-foreground sm:text-base">
-              {title}
-            </h3>
+      {showHeader && (
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-border bg-secondary-background px-4 py-3 sm:px-5">
+          <div className="min-w-0 space-y-1">
+            {(badge || title) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {badge && (
+                  <Badge className="bg-main font-mono text-[10px] font-heading text-main-foreground">
+                    <Sparkles className="size-3" />
+                    {badge}
+                  </Badge>
+                )}
+                {title && (
+                  <h3 className="text-sm font-heading tracking-tight text-foreground sm:text-base">
+                    {title}
+                  </h3>
+                )}
+              </div>
+            )}
+            {description && (
+              <p className="text-xs leading-relaxed text-foreground/75">
+                {description}
+              </p>
+            )}
           </div>
-          {description && (
-            <p className="text-xs leading-relaxed text-foreground/75">
-              {description}
-            </p>
-          )}
-        </div>
 
-        {onReset && (
-          <Button
-            type="button"
-            variant="neutral"
-            size="xs"
-            onClick={onReset}
-            className="shrink-0 font-mono"
-          >
-            <RotateCcw />
-            重置
-          </Button>
-        )}
-      </header>
+          {onReset && (
+            <Button
+              type="button"
+              variant="neutral"
+              size="xs"
+              onClick={onReset}
+              className="shrink-0 font-mono"
+            >
+              <RotateCcw />
+              重置
+            </Button>
+          )}
+        </header>
+      )}
 
       <div className={cn('p-4 sm:p-5', SURFACE_CLASSES[surface])}>
         {children}
