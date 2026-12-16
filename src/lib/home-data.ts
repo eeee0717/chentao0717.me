@@ -27,7 +27,7 @@ interface RawFootprintCategory {
   }>
 }
 
-const rawPosts = import.meta.glob('/content/posts/*.md', {
+const rawPosts = import.meta.glob('/content/posts/*.{md,mdx}', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -46,7 +46,7 @@ function loadLatestPosts(): { totalPosts: number, latestPosts: HomePost[] } {
 
   for (const [filePath, raw] of Object.entries(rawPosts)) {
     const fileName = filePath.split('/').pop() ?? filePath
-    if (fileName === 'index.md')
+    if (fileName === 'index.md' || fileName === 'index.mdx')
       continue
 
     const data = parseFrontmatter(raw)
@@ -54,7 +54,7 @@ function loadLatestPosts(): { totalPosts: number, latestPosts: HomePost[] } {
       continue
 
     published.push({
-      postId: String(data.postId ?? fileName.replace(/\.md$/, '')),
+      postId: String(data.postId ?? fileName.replace(/\.mdx?$/, '')),
       title: String(data.title ?? fileName),
       date: new Date(String(data.date)).toISOString(),
       duration: data.duration ? String(data.duration) : undefined,

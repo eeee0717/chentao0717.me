@@ -74,7 +74,7 @@ function getStagedMarkdownFiles(): string[] {
     })
     return output
       .split('\n')
-      .filter(file => file.trim() && file.endsWith('.md'))
+      .filter(file => file.trim() && /\.mdx?$/.test(file.trim()))
   }
   catch {
     log('⚠️  警告：无法获取暂存文件', 'yellow')
@@ -117,8 +117,10 @@ async function generateSummary(markdownContent: string, title: string, lang: str
   if (!apiKey)
     throw new Error('未设置 OPENAI_API_KEY 环境变量')
 
-  // 移除 frontmatter
-  const contentWithoutFrontmatter = markdownContent.replace(/^---[\s\S]*?---\n/, '')
+  // 移除 frontmatter 与 MDX 顶层 import/export
+  const contentWithoutFrontmatter = markdownContent
+    .replace(/^---[\s\S]*?---\n/, '')
+    .replace(/^(?:import|export)\s.+$/gm, '')
 
   const systemPrompt = lang === 'zh'
     ? '博客的作者是槑囿脑袋, 你是一个优秀的编辑, 可以精准的把控博客的主题和内容. 使用中文生成一个简洁的摘要 (2-3 句, 最多 150 字符). 摘要应准确反映文章的主要内容和价值. 不要使用引号包裹摘要.'

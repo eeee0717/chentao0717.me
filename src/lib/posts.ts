@@ -6,8 +6,7 @@ const POST_ID_PATTERN = /^\d+$/
 
 export type PostEntry = CollectionEntry<'posts'>
 
-export async function getPublishedPosts(): Promise<PostEntry[]> {
-  const entries = await getCollection('posts', ({ data }) => !data.draft)
+function validateAndSortPosts(entries: PostEntry[]): PostEntry[] {
   const seenIds = new Map<string, string>()
 
   for (const entry of entries) {
@@ -22,7 +21,20 @@ export async function getPublishedPosts(): Promise<PostEntry[]> {
     seenIds.set(postId, entry.id)
   }
 
-  return entries.sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+  return [...entries].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+}
+
+export async function getPublishedPosts(): Promise<PostEntry[]> {
+  const entries = await getCollection('posts', ({ data }) => !data.draft)
+  return validateAndSortPosts(entries)
+}
+
+export async function getRoutablePosts(): Promise<PostEntry[]> {
+  if (!import.meta.env.DEV)
+    return getPublishedPosts()
+
+  const entries = await getCollection('posts')
+  return validateAndSortPosts(entries)
 }
 
 export function toPostSummary(entry: PostEntry): PostSummary {

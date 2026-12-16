@@ -20,6 +20,16 @@ const MAGIC_LINK_PATTERN = new RegExp(
   'g',
 )
 
+const SKIP_NODE_TYPES = new Set([
+  'code',
+  'inlineCode',
+  'mdxjsEsm',
+  'mdxFlowExpression',
+  'mdxTextExpression',
+  'mdxJsxFlowElement',
+  'mdxJsxTextElement',
+])
+
 function expandMagicLinks(text: string): MdastNode[] {
   const matches = [...text.matchAll(MAGIC_LINK_PATTERN)]
   if (!matches.length)
@@ -70,7 +80,7 @@ function transformNode(node: MdastNode) {
       continue
     }
 
-    if (child.type !== 'code' && child.type !== 'inlineCode')
+    if (!SKIP_NODE_TYPES.has(child.type))
       transformNode(child)
 
     nextChildren.push(child)

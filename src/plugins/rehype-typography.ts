@@ -22,6 +22,13 @@ const terminalPunctuation = /^[。！？!?…」』）》】”’"'，、；：
 
 const PROSE_CONTAINERS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 const LITERAL_CONTAINERS = new Set(['code', 'pre', 'kbd', 'samp', 'script', 'style'])
+const MDX_NODE_TYPES = new Set([
+  'mdxjsEsm',
+  'mdxFlowExpression',
+  'mdxTextExpression',
+  'mdxJsxFlowElement',
+  'mdxJsxTextElement',
+])
 
 interface ProtectedRange {
   start: number
@@ -102,6 +109,8 @@ function splitProtectedText(content: string, ending: boolean): HastNode[] {
 }
 
 function findLastTextNode(node: HastNode): HastNode | undefined {
+  if (MDX_NODE_TYPES.has(node.type))
+    return undefined
   if (node.type === 'text')
     return node
   if (!node.children || (node.tagName && LITERAL_CONTAINERS.has(node.tagName)))
@@ -121,6 +130,9 @@ function visitNode(
   inLiteral: boolean,
   lastTextNode: HastNode | undefined,
 ) {
+  if (MDX_NODE_TYPES.has(node.type))
+    return
+
   if (node.type === 'element' && node.tagName === 'a' && node.properties) {
     const href = typeof node.properties.href === 'string' ? node.properties.href : ''
     if (/^https?:\/\//.test(href)) {
@@ -139,7 +151,10 @@ function visitNode(
 
   const nextChildren: HastNode[] = []
   for (const child of node.children) {
-    if (child.type === 'text' && nextInProse && !nextInLiteral && typeof child.value === 'string') {
+    if (MDX_NODE_TYPES.has(child.type)) {
+      nextChildren.push(child)
+    }
+    else if (child.type === 'text' && nextInProse && !nextInLiteral && typeof child.value === 'string') {
       nextChildren.push(...splitProtectedText(child.value, child === effectiveLastText))
     }
     else {

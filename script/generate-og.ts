@@ -189,7 +189,7 @@ function collectTargets(): OgTarget[] {
     return targets
 
   const files = fs.readdirSync(POSTS_DIR)
-    .filter(file => file.endsWith('.md') && file !== 'index.md')
+    .filter(file => /\.mdx?$/.test(file) && !/^index\.mdx?$/.test(file))
     .sort()
 
   for (const file of files) {
@@ -206,7 +206,7 @@ function collectTargets(): OgTarget[] {
       continue
 
     const post: PostSummary = {
-      id: file.replace(/\.md$/, ''),
+      id: file.replace(/\.mdx?$/, ''),
       postId,
       title,
       dateStr,

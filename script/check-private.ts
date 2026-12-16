@@ -40,7 +40,7 @@ function getStagedMarkdownFiles(): string[] {
 
     return output
       .split('\n')
-      .filter(file => file.trim() && file.endsWith('.md'))
+      .filter(file => file.trim() && /\.mdx?$/.test(file.trim()))
   }
   catch {
     log('⚠️  Warning: Could not get staged files', 'yellow')
@@ -52,11 +52,11 @@ function checkPrivateFiles(files: string[]): PrivateFile[] {
   const privateFiles: PrivateFile[] = []
 
   for (const file of files) {
-    // Check 1: File name contains .private.md
-    if (file.includes('.private.md')) {
+    // Check 1: File name matches *.private.md(x)
+    if (/\.private\.mdx?$/.test(file)) {
       privateFiles.push({
         file,
-        reason: 'File name contains .private.md',
+        reason: 'File name matches *.private.md(x)',
       })
       continue
     }

@@ -75,7 +75,7 @@ export function PostDetailShell({
     const cleanups: Array<() => void> = []
 
     for (const pre of codeBlocks) {
-      if (pre.parentElement?.classList.contains('nb-code-wrap'))
+      if (pre.closest('.not-prose') || pre.parentElement?.classList.contains('nb-code-wrap'))
         continue
 
       const wrapper = document.createElement('div')

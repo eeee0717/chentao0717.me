@@ -13,9 +13,14 @@ const DATE_SENTINEL = '__CHENTAO_DATE_SENTINEL__'
 const REMOVED_KEYS = new Set(['art', 'type', 'image'])
 const KEY_ORDER = ['title', 'postId', 'date', 'lang', 'duration', 'draft', 'ai', 'summary']
 
+function isPostFile(file) {
+  const baseName = path.basename(file)
+  return /\.mdx?$/.test(baseName) && !/^index\.mdx?$/.test(baseName)
+}
+
 function getAllPostFiles() {
   return fs.readdirSync(postsDir)
-    .filter(file => file.endsWith('.md') && file !== 'index.md')
+    .filter(isPostFile)
     .sort()
     .map(file => path.join(postsDir, file))
 }
@@ -28,7 +33,7 @@ function getStagedPostFiles() {
     return output
       .split('\n')
       .map(file => file.trim())
-      .filter(file => file.startsWith('content/posts/') && file.endsWith('.md') && !file.endsWith('/index.md'))
+      .filter(file => file.startsWith('content/posts/') && isPostFile(file))
       .map(file => path.resolve(process.cwd(), file))
       .filter(fullPath => fs.existsSync(fullPath))
   }
@@ -50,8 +55,11 @@ function formatLocalTimestamp(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
 }
 
-function calcDuration(markdown) {
-  const cleaned = markdown
+function calcDuration(markdown, isMdx = false) {
+  const withoutEsm = isMdx
+    ? markdown.replace(/^(?:import|export)\s.+$/gm, ' ')
+    : markdown
+  const cleaned = withoutEsm
     .replace(/```[\s\S]*?```/g, block => block.replace(/```[^\n]*\n?|\n?```/g, ' '))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -131,7 +139,7 @@ function main() {
     const existingId = data.postId !== undefined && data.postId !== null ? String(data.postId).trim() : ''
     const postId = existingId || String(nextPostId++)
     const resolvedDate = extractRawDate(raw) ?? formatLocalTimestamp()
-    const duration = calcDuration(content)
+    const duration = calcDuration(content, fullPath.endsWith('.mdx'))
     const orderedData = buildOrderedFrontmatter(data, postId, duration)
 
     const stringified = matter.stringify(content, orderedData)

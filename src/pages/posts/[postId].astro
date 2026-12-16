@@ -2,19 +2,28 @@
 import { render } from 'astro:content'
 import { PostDetailShell } from '@/components/posts/PostDetailShell'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { getPublishedPosts, toPostSummary } from '@/lib/posts'
+import { getRoutablePosts, toPostSummary } from '@/lib/posts'
 
 export async function getStaticPaths() {
-  const posts = await getPublishedPosts()
+  const posts = await getRoutablePosts()
+  const publishedPosts = posts.filter(post => !post.data.draft)
 
-  return posts.map((post, index) => ({
-    params: { postId: post.data.postId },
-    props: {
-      post,
-      prevPost: index > 0 ? toPostSummary(posts[index - 1]) : undefined,
-      nextPost: index < posts.length - 1 ? toPostSummary(posts[index + 1]) : undefined,
-    },
-  }))
+  return posts.map((post) => {
+    const publishedIndex = post.data.draft
+      ? -1
+      : publishedPosts.findIndex(item => item.data.postId === post.data.postId)
+
+    return {
+      params: { postId: post.data.postId },
+      props: {
+        post,
+        prevPost: publishedIndex > 0 ? toPostSummary(publishedPosts[publishedIndex - 1]) : undefined,
+        nextPost: publishedIndex >= 0 && publishedIndex < publishedPosts.length - 1
+          ? toPostSummary(publishedPosts[publishedIndex + 1])
+          : undefined,
+      },
+    }
+  })
 }
 
 const { post, prevPost, nextPost } = Astro.props
