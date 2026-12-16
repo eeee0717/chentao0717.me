@@ -263,7 +263,9 @@
   - name: 诡秘之主
     cover: /images/collections/2026/050.jpg
     start_date: 2026-10-01
-    status: in_progress
+    end_date: 2026-12-16
+    status: completed
+    rating: 9.1
   - name: 谷雨
     cover: /images/collections/2026/051.jpg
     start_date: 2026-11-11
