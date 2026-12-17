@@ -1,5 +1,6 @@
 import { ArrowDownWideNarrow, Clock, Search, Star } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
+import { CollectionShareDialog } from '@/components/collections/CollectionShareDialog'
 import { BlurhashImage } from '@/components/common/BlurhashImage'
 import { SiteShell } from '@/components/layout/SiteShell'
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +31,11 @@ export function CollectionsView({
   const [query, setQuery] = useState('')
 
   const hasActiveFilter = query.trim() !== '' || statusFilter !== 'all'
+
+  const itemsByYear = useMemo(
+    () => new Map(years.map(group => [group.year, group.items])),
+    [years],
+  )
 
   const filteredYears = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -165,7 +171,7 @@ export function CollectionsView({
 
         <div className="space-y-10">
           {filteredYears.map(group => (
-            <section key={group.year} className="space-y-4">
+            <section key={group.year} id={`year-${group.year}`} className="scroll-mt-20 space-y-4">
               <div className="flex items-center gap-3">
                 <span className="rounded-base border-2 border-border bg-main px-3 py-1 font-mono text-base font-heading text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]">
                   {group.year}
@@ -176,6 +182,10 @@ export function CollectionsView({
                   部
                 </span>
                 <span className="h-0.5 flex-1 bg-border/25" aria-hidden="true" />
+                <CollectionShareDialog
+                  year={group.year}
+                  items={itemsByYear.get(group.year) ?? group.items}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
