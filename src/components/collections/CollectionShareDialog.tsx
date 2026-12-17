@@ -1,9 +1,20 @@
 import { toPng } from 'html-to-image'
-import { ArrowDownWideNarrow, Check, Clock, Copy, Download, Share2 } from 'lucide-react'
+import {
+  ArrowDownWideNarrow,
+  Check,
+  Clock,
+  Copy,
+  Download,
+  RectangleHorizontal,
+  RectangleVertical,
+  Share2,
+} from 'lucide-react'
 import QRCode from 'qrcode'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { PosterOrientation } from '@/components/collections/AnnualCollectionPoster'
 import {
   AnnualCollectionPoster,
+  COLLECTION_POSTER_LANDSCAPE_WIDTH,
   COLLECTION_POSTER_WIDTH,
 } from '@/components/collections/AnnualCollectionPoster'
 import { Button } from '@/components/ui/button'
@@ -21,6 +32,12 @@ const SITE_ORIGIN = 'https://chentao0717.cn'
 
 type PosterScope = 'all' | 'completed'
 type PosterSort = 'latest' | 'rating'
+
+function getDefaultOrientation(): PosterOrientation {
+  if (typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches)
+    return 'landscape'
+  return 'portrait'
+}
 
 async function waitForPosterImages(root: HTMLElement): Promise<void> {
   const images = [...root.querySelectorAll('img')]
@@ -49,6 +66,7 @@ export function CollectionShareDialog({
   items: CollectionEntry[]
 }) {
   const [open, setOpen] = useState(false)
+  const [orientation, setOrientation] = useState<PosterOrientation>('portrait')
   const [scope, setScope] = useState<PosterScope>('all')
   const [sortBy, setSortBy] = useState<PosterSort>('latest')
   const [qrDataUrl, setQrDataUrl] = useState('')
@@ -69,6 +87,9 @@ export function CollectionShareDialog({
   }, [])
 
   const shareUrl = `${SITE_ORIGIN}/collections#year-${year}`
+  const posterWidth = orientation === 'landscape'
+    ? COLLECTION_POSTER_LANDSCAPE_WIDTH
+    : COLLECTION_POSTER_WIDTH
 
   const completedCount = useMemo(
     () => items.filter(item => item.status === 'completed').length,
@@ -122,7 +143,7 @@ export function CollectionShareDialog({
     const observer = new ResizeObserver(updateWidth)
     observer.observe(previewNode)
     return () => observer.disconnect()
-  }, [previewNode])
+  }, [previewNode, orientation])
 
   useEffect(() => {
     if (!posterNode)
@@ -138,7 +159,7 @@ export function CollectionShareDialog({
     const observer = new ResizeObserver(updateHeight)
     observer.observe(posterNode)
     return () => observer.disconnect()
-  }, [posterNode, posterItems.length])
+  }, [posterNode, posterItems.length, orientation])
 
   useEffect(() => {
     return () => {
@@ -158,7 +179,7 @@ export function CollectionShareDialog({
       await waitForPosterImages(posterRef.current)
       const exportHeight = posterRef.current.offsetHeight
       const dataUrl = await toPng(posterRef.current, {
-        width: COLLECTION_POSTER_WIDTH,
+        width: posterWidth,
         height: exportHeight,
         pixelRatio: 2,
         cacheBust: false,
@@ -191,14 +212,17 @@ export function CollectionShareDialog({
     }, 1500)
   }
 
-  const scale = previewWidth / COLLECTION_POSTER_WIDTH
+  const scale = previewWidth / posterWidth
 
   return (
     <>
       <Button
         size="xs"
         variant="neutral"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOrientation(getDefaultOrientation())
+          setOpen(true)
+        }}
         aria-label={`分享 ${year} 年度收藏海报`}
         className="shrink-0 font-mono"
       >
@@ -207,7 +231,12 @@ export function CollectionShareDialog({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[90vh] max-w-[calc(100%-2rem)] flex-col bg-secondary-background p-4 sm:max-w-2xl sm:p-6">
+        <DialogContent
+          className={cn(
+            'flex max-h-[90vh] max-w-[calc(100%-2rem)] flex-col bg-secondary-background p-4 sm:p-6',
+            orientation === 'landscape' ? 'sm:max-w-4xl lg:max-w-5xl' : 'sm:max-w-2xl',
+          )}
+        >
           <DialogTitle className="font-mono text-sm">
             {`${year} 年度收藏海报`}
           </DialogTitle>
@@ -247,33 +276,64 @@ export function CollectionShareDialog({
                 )
               : <div />}
 
-            <div className="flex items-center gap-1.5" role="group" aria-label="海报排序方式">
-              <Button
-                size="xs"
-                variant={sortBy === 'latest' ? 'default' : 'neutral'}
-                onClick={() => setSortBy('latest')}
-                aria-pressed={sortBy === 'latest'}
-                className={cn(
-                  'font-mono',
-                  sortBy !== 'latest' && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-                )}
-              >
-                <Clock />
-                时间
-              </Button>
-              <Button
-                size="xs"
-                variant={sortBy === 'rating' ? 'default' : 'neutral'}
-                onClick={() => setSortBy('rating')}
-                aria-pressed={sortBy === 'rating'}
-                className={cn(
-                  'font-mono',
-                  sortBy !== 'rating' && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
-                )}
-              >
-                <ArrowDownWideNarrow />
-                评分 ↓
-              </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5" role="group" aria-label="海报版式">
+                <Button
+                  size="xs"
+                  variant={orientation === 'landscape' ? 'default' : 'neutral'}
+                  onClick={() => setOrientation('landscape')}
+                  aria-pressed={orientation === 'landscape'}
+                  className={cn(
+                    'font-mono',
+                    orientation !== 'landscape' && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
+                  )}
+                >
+                  <RectangleHorizontal />
+                  横版
+                </Button>
+                <Button
+                  size="xs"
+                  variant={orientation === 'portrait' ? 'default' : 'neutral'}
+                  onClick={() => setOrientation('portrait')}
+                  aria-pressed={orientation === 'portrait'}
+                  className={cn(
+                    'font-mono',
+                    orientation !== 'portrait' && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
+                  )}
+                >
+                  <RectangleVertical />
+                  竖版
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-1.5" role="group" aria-label="海报排序方式">
+                <Button
+                  size="xs"
+                  variant={sortBy === 'latest' ? 'default' : 'neutral'}
+                  onClick={() => setSortBy('latest')}
+                  aria-pressed={sortBy === 'latest'}
+                  className={cn(
+                    'font-mono',
+                    sortBy !== 'latest' && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
+                  )}
+                >
+                  <Clock />
+                  时间
+                </Button>
+                <Button
+                  size="xs"
+                  variant={sortBy === 'rating' ? 'default' : 'neutral'}
+                  onClick={() => setSortBy('rating')}
+                  aria-pressed={sortBy === 'rating'}
+                  className={cn(
+                    'font-mono',
+                    sortBy !== 'rating' && 'shadow-none hover:translate-x-0 hover:translate-y-0 hover:bg-background',
+                  )}
+                >
+                  <ArrowDownWideNarrow />
+                  评分 ↓
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -293,7 +353,7 @@ export function CollectionShareDialog({
                     position: 'absolute',
                     top: 0,
                     left: 0,
-                    width: COLLECTION_POSTER_WIDTH,
+                    width: posterWidth,
                     transform: `scale(${scale})`,
                   }}
                 >
@@ -303,6 +363,7 @@ export function CollectionShareDialog({
                       year={year}
                       items={posterItems}
                       allItemsCount={items.length}
+                      orientation={orientation}
                       qrDataUrl={qrDataUrl}
                     />
                   )}
@@ -319,7 +380,7 @@ export function CollectionShareDialog({
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-xs opacity-65">
-              {`${COLLECTION_POSTER_WIDTH}×${Math.round(posterHeight)} · 2x PNG`}
+              {`${posterWidth}×${Math.round(posterHeight)} · 2x PNG`}
             </span>
             <div className="flex flex-wrap items-center gap-2.5">
               <Button

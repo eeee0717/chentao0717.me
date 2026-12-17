@@ -17,6 +17,7 @@ export interface CollectionEntry {
   endDate?: string
   dateLabel?: string
   rating?: number
+  recommend?: number | boolean
   placeholderBg?: string
 }
 
@@ -32,6 +33,7 @@ interface RawCollectionItem {
   start_date?: string
   end_date?: string
   rating?: number
+  recommend?: number | boolean
 }
 
 const blurhashMap = coverBlurhashes as Record<string, string>
@@ -93,6 +95,9 @@ export function getCollectionsData(): {
           endDate,
           dateLabel: formatCollectionDate(startDate, endDate, status, year),
           rating: typeof item.rating === 'number' ? item.rating : undefined,
+          recommend: typeof item.recommend === 'number' || typeof item.recommend === 'boolean'
+            ? item.recommend
+            : undefined,
           placeholderBg: blurhashToCssGradient(blurhashMap[item.cover]),
         }
       })

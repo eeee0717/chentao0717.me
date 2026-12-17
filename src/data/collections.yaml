@@ -6,6 +6,7 @@
 # start_date:开始日期（YYYY-MM-DD，可选，日期未知时省略）
 # end_date:结束日期（YYYY-MM-DD，可选，仅completed状态有）
 # rating:评分（1-10，可选）
+# recommend:年度推荐（可选，数字 1/2/3 指定顺序，或 true）
 # status:状态
 # - completed:已完成（显示日期范围）
 # - in_progress:进行中（显示开始日期）
@@ -30,6 +31,7 @@
     end_date: 2026-01-10
     status: completed
     rating: 9.5
+    recommend: 3
   - name: The Immortal Man
     cover: /images/collections/2026/004.jpg
     start_date: 2026-06-16
@@ -94,6 +96,7 @@
     end_date: 2026-02-09
     status: completed
     rating: 9.2
+    recommend: 2
   - name: 超时空辉夜姬
     cover: /images/collections/2026/021.jpg
     start_date: 2026-02-15
@@ -124,6 +127,7 @@
     end_date: 2026-03-31
     status: completed
     rating: 9.5
+    recommend: 1
   - name: 神与律师事务所
     cover: /images/collections/2026/025.jpg
     start_date: 2026-04-14

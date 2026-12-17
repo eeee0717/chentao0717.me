@@ -2,7 +2,10 @@ import type { Ref } from 'react'
 import type { CollectionEntry } from '@/lib/collections'
 import { SOCIAL_CARD_THEME } from '@/lib/social-card-theme'
 
+export type PosterOrientation = 'landscape' | 'portrait'
+
 export const COLLECTION_POSTER_WIDTH = 1080
+export const COLLECTION_POSTER_LANDSCAPE_WIDTH = 1760
 
 const MONO_FONT = `'Geist Mono', 'Noto Sans SC', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`
 const DISPLAY_FONT = `'Noto Sans SC', system-ui, -apple-system, 'PingFang SC', sans-serif`
@@ -43,7 +46,19 @@ const BARCODE_BARS = [
 
 const RANK_COLORS = ['#FACC00', '#00DC82', '#FF5E7E']
 
-function getGridColumns(count: number): number {
+function getGridColumns(count: number, orientation: PosterOrientation): number {
+  if (orientation === 'landscape') {
+    if (count <= 6)
+      return Math.max(count, 1)
+    if (count <= 12)
+      return 6
+    if (count <= 24)
+      return 8
+    if (count <= 40)
+      return 10
+    return 12
+  }
+
   if (count <= 3)
     return Math.max(count, 1)
   if (count <= 8)
@@ -57,6 +72,7 @@ export function AnnualCollectionPoster({
   year,
   items,
   allItemsCount,
+  orientation = 'portrait',
   qrDataUrl,
   posterRef,
   avatarSrc = '/avatar.png',
@@ -64,27 +80,189 @@ export function AnnualCollectionPoster({
   year: string
   items: CollectionEntry[]
   allItemsCount: number
+  orientation?: PosterOrientation
   qrDataUrl?: string
   posterRef?: Ref<HTMLDivElement>
   avatarSrc?: string
 }) {
   const tokens = SOCIAL_CARD_THEME
+  const isLandscape = orientation === 'landscape'
+  const posterWidth = isLandscape ? COLLECTION_POSTER_LANDSCAPE_WIDTH : COLLECTION_POSTER_WIDTH
   const total = items.length
+  const recommendedItems = items
+    .filter(item => Boolean(item.recommend))
+    .sort((a, b) => {
+      const orderA = typeof a.recommend === 'number' ? a.recommend : Number.MAX_SAFE_INTEGER
+      const orderB = typeof b.recommend === 'number' ? b.recommend : Number.MAX_SAFE_INTEGER
+      if (orderA !== orderB)
+        return orderA - orderB
+      return (b.rating ?? -1) - (a.rating ?? -1)
+    })
+    .slice(0, 3)
   const ratedItems = items.filter(
     (item): item is CollectionEntry & { rating: number } => typeof item.rating === 'number',
   )
-  const topItems = [...ratedItems].sort((a, b) => b.rating - a.rating).slice(0, 3)
+  const hasExplicitRecommendations = recommendedItems.length > 0
+  const topItems = hasExplicitRecommendations
+    ? recommendedItems
+    : [...ratedItems].sort((a, b) => b.rating - a.rating).slice(0, 3)
+  const topBadgeLabel = hasExplicitRecommendations
+    ? `年度推荐 · TOP ${topItems.length}`
+    : `年度高分精选 · TOP ${topItems.length}`
+  const topCommandLabel = hasExplicitRecommendations
+    ? `$ pick --top=${topItems.length}`
+    : '$ sort --by=rating'
 
-  const columns = getGridColumns(total)
+  const columns = getGridColumns(total, orientation)
   const titlesLabel = total < allItemsCount
     ? `ALL TITLES · ${total} / ${allItemsCount}`
     : `ALL TITLES · ${total}`
+
+  const topStrip = topItems.length > 0
+    ? (
+      <div
+        style={{
+          flex: isLandscape ? 1 : undefined,
+          minWidth: isLandscape ? 0 : undefined,
+          margin: isLandscape ? 0 : '0 28px 22px',
+          padding: '14px 18px',
+          backgroundColor: '#EFFDF5',
+          border: `3px solid ${tokens.border}`,
+          borderRadius: 10,
+          boxShadow: `5px 5px 0px 0px ${tokens.border}`,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontFamily: MONO_FONT,
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-flex',
+              padding: '3px 9px',
+              borderRadius: 5,
+              border: `2px solid ${tokens.border}`,
+              backgroundColor: '#00DC82',
+              color: '#000000',
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+            }}
+          >
+            {topBadgeLabel}
+          </span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: tokens.sheetMuted }}>
+            {topCommandLabel}
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${topItems.length}, minmax(0, 1fr))`,
+            gap: 12,
+          }}
+        >
+          {topItems.map((item, idx) => (
+            <div
+              key={`top-${item.id}`}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                minWidth: 0,
+                padding: '8px 10px',
+                borderRadius: 8,
+                backgroundColor: '#FFFFFF',
+                border: `2.5px solid ${tokens.border}`,
+                boxShadow: `3px 3px 0px 0px ${tokens.border}`,
+              }}
+            >
+              <img
+                src={item.cover}
+                alt={item.displayName}
+                loading="eager"
+                decoding="sync"
+                style={{
+                  width: 44,
+                  height: 66,
+                  borderRadius: 5,
+                  border: `2px solid ${tokens.border}`,
+                  objectFit: 'cover',
+                  flexShrink: 0,
+                  display: 'block',
+                  backgroundColor: '#EFFDF5',
+                }}
+              />
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, fontFamily: MONO_FONT }}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      padding: '2px 6px',
+                      borderRadius: 4,
+                      border: `2px solid ${tokens.border}`,
+                      backgroundColor: RANK_COLORS[idx] ?? '#FACC00',
+                      color: '#000000',
+                      fontSize: 11,
+                      fontWeight: 900,
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {`#0${idx + 1}`}
+                  </span>
+                  {item.rating != null && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 3,
+                        color: '#000000',
+                        fontSize: 13,
+                        fontWeight: 900,
+                      }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="#FACC00" stroke="#000000" strokeWidth="1.8" aria-hidden="true">
+                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+                      </svg>
+                      {item.rating.toFixed(1)}
+                    </span>
+                  )}
+                </div>
+                <div
+                  style={{
+                    color: tokens.sheetText,
+                    fontSize: 14,
+                    fontWeight: 700,
+                    lineHeight: 1.3,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {item.displayName}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      )
+    : null
 
   return (
     <div
       ref={posterRef}
       style={{
-        width: COLLECTION_POSTER_WIDTH,
+        width: posterWidth,
         padding: 32,
         boxSizing: 'border-box',
         position: 'relative',
@@ -139,172 +317,80 @@ export function AnnualCollectionPoster({
           </div>
         </div>
 
-        {/* Hero Header */}
-        <div
-          style={{
-            padding: '26px 28px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-          }}
-        >
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 54,
-              fontWeight: 900,
-              lineHeight: 1.08,
-              letterSpacing: '-0.03em',
-              color: tokens.sheetText,
-            }}
-          >
-            {`${year} 年度收藏`}
-          </h2>
-          <svg
-            width="34"
-            height="34"
-            viewBox="0 0 24 24"
-            style={{ flexShrink: 0 }}
-            aria-hidden="true"
-          >
-            <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" fill={tokens.chromeBg} stroke={tokens.border} strokeWidth="1.8" />
-          </svg>
-        </div>
-
-        {/* 年度 TOP 3 Strip */}
-        {topItems.length > 0 && (
-          <div
-            style={{
-              margin: '0 28px 22px',
-              padding: '14px 18px',
-              backgroundColor: '#EFFDF5',
-              border: `3px solid ${tokens.border}`,
-              borderRadius: 10,
-              boxShadow: `5px 5px 0px 0px ${tokens.border}`,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-            }}
-          >
+        {/* Hero Header & TOP 3 Strip */}
+        {isLandscape
+          ? (
             <div
               style={{
+                padding: '22px 28px 20px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                fontFamily: MONO_FONT,
+                gap: 28,
               }}
             >
-              <span
-                style={{
-                  display: 'inline-flex',
-                  padding: '3px 9px',
-                  borderRadius: 5,
-                  border: `2px solid ${tokens.border}`,
-                  backgroundColor: '#00DC82',
-                  color: '#000000',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  letterSpacing: '0.04em',
-                }}
-              >
-                {`年度高分精选 · TOP ${topItems.length}`}
-              </span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: tokens.sheetMuted }}>
-                $ sort --by=rating
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: `repeat(${topItems.length}, minmax(0, 1fr))`,
-                gap: 12,
-              }}
-            >
-              {topItems.map((item, idx) => (
-                <div
-                  key={`top-${item.id}`}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+                <h2
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    minWidth: 0,
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    backgroundColor: '#FFFFFF',
-                    border: `2.5px solid ${tokens.border}`,
-                    boxShadow: `3px 3px 0px 0px ${tokens.border}`,
+                    margin: 0,
+                    fontSize: 48,
+                    fontWeight: 900,
+                    lineHeight: 1.08,
+                    letterSpacing: '-0.03em',
+                    color: tokens.sheetText,
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  <img
-                    src={item.cover}
-                    alt={item.displayName}
-                    loading="eager"
-                    decoding="sync"
-                    style={{
-                      width: 44,
-                      height: 66,
-                      borderRadius: 5,
-                      border: `2px solid ${tokens.border}`,
-                      objectFit: 'cover',
-                      flexShrink: 0,
-                      display: 'block',
-                      backgroundColor: '#EFFDF5',
-                    }}
-                  />
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, fontFamily: MONO_FONT }}>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          padding: '2px 6px',
-                          borderRadius: 4,
-                          border: `2px solid ${tokens.border}`,
-                          backgroundColor: RANK_COLORS[idx] ?? '#FACC00',
-                          color: '#000000',
-                          fontSize: 11,
-                          fontWeight: 900,
-                          lineHeight: 1.2,
-                        }}
-                      >
-                        {`#0${idx + 1}`}
-                      </span>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 3,
-                          color: '#000000',
-                          fontSize: 13,
-                          fontWeight: 900,
-                        }}
-                      >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#FACC00" stroke="#000000" strokeWidth="1.8" aria-hidden="true">
-                          <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-                        </svg>
-                        {item.rating.toFixed(1)}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        color: tokens.sheetText,
-                        fontSize: 14,
-                        fontWeight: 700,
-                        lineHeight: 1.3,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {item.displayName}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  {`${year} 年度收藏`}
+                </h2>
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  style={{ flexShrink: 0 }}
+                  aria-hidden="true"
+                >
+                  <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" fill={tokens.chromeBg} stroke={tokens.border} strokeWidth="1.8" />
+                </svg>
+              </div>
+              {topStrip}
             </div>
-          </div>
-        )}
+            )
+          : (
+            <>
+              <div
+                style={{
+                  padding: '26px 28px 20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                }}
+              >
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: 54,
+                    fontWeight: 900,
+                    lineHeight: 1.08,
+                    letterSpacing: '-0.03em',
+                    color: tokens.sheetText,
+                  }}
+                >
+                  {`${year} 年度收藏`}
+                </h2>
+                <svg
+                  width="34"
+                  height="34"
+                  viewBox="0 0 24 24"
+                  style={{ flexShrink: 0 }}
+                  aria-hidden="true"
+                >
+                  <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" fill={tokens.chromeBg} stroke={tokens.border} strokeWidth="1.8" />
+                </svg>
+              </div>
+              {topStrip}
+            </>
+            )}
 
         {/* Cover Wall Grid */}
         <div style={{ padding: '0 28px 26px', display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -333,7 +419,7 @@ export function AnnualCollectionPoster({
             style={{
               display: 'grid',
               gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-              gap: 14,
+              gap: isLandscape ? 12 : 14,
             }}
           >
             {items.map(item => (
@@ -376,15 +462,15 @@ export function AnnualCollectionPoster({
                     <span
                       style={{
                         position: 'absolute',
-                        top: 6,
-                        left: 6,
-                        padding: '2px 6px',
+                        top: isLandscape ? 5 : 6,
+                        left: isLandscape ? 5 : 6,
+                        padding: isLandscape ? '2px 5px' : '2px 6px',
                         borderRadius: 4,
                         border: `2px solid ${tokens.border}`,
                         backgroundColor: '#FACC00',
                         color: '#000000',
                         fontFamily: MONO_FONT,
-                        fontSize: 10,
+                        fontSize: isLandscape ? 9.5 : 10,
                         fontWeight: 700,
                         lineHeight: 1.2,
                       }}
@@ -397,15 +483,15 @@ export function AnnualCollectionPoster({
                     <span
                       style={{
                         position: 'absolute',
-                        top: 6,
-                        left: 6,
-                        padding: '2px 6px',
+                        top: isLandscape ? 5 : 6,
+                        left: isLandscape ? 5 : 6,
+                        padding: isLandscape ? '2px 5px' : '2px 6px',
                         borderRadius: 4,
                         border: `2px solid ${tokens.border}`,
                         backgroundColor: '#FFFDF5',
                         color: '#000000',
                         fontFamily: MONO_FONT,
-                        fontSize: 10,
+                        fontSize: isLandscape ? 9.5 : 10,
                         fontWeight: 700,
                         lineHeight: 1.2,
                       }}
@@ -418,18 +504,18 @@ export function AnnualCollectionPoster({
                     <span
                       style={{
                         position: 'absolute',
-                        top: 6,
-                        right: 6,
+                        top: isLandscape ? 5 : 6,
+                        right: isLandscape ? 5 : 6,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 3,
-                        padding: '2px 6px',
+                        padding: isLandscape ? '2px 5px' : '2px 6px',
                         borderRadius: 4,
                         border: `2px solid ${tokens.border}`,
                         backgroundColor: '#000000',
                         color: '#FACC00',
                         fontFamily: MONO_FONT,
-                        fontSize: 10,
+                        fontSize: isLandscape ? 9.5 : 10,
                         fontWeight: 700,
                         lineHeight: 1.2,
                       }}
@@ -444,8 +530,8 @@ export function AnnualCollectionPoster({
 
                 <div
                   style={{
-                    padding: '7px 8px 8px',
-                    minHeight: 44,
+                    padding: isLandscape ? '6px 7px 7px' : '7px 8px 8px',
+                    minHeight: isLandscape ? 40 : 44,
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
@@ -453,7 +539,7 @@ export function AnnualCollectionPoster({
                 >
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: isLandscape ? 11.5 : 12,
                       fontWeight: 700,
                       lineHeight: 1.3,
                       color: tokens.sheetText,
