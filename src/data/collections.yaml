@@ -282,3 +282,19 @@
     end_date: 2026-12-17
     status: completed
     rating: 9.0
+  - name: 百日谎言
+    cover: /images/collections/2026/053.jpg
+    start_date: 2026-12-19
+    status: wishlist
+  - name: 恋爱充电中
+    cover: /images/collections/2026/054.jpg
+    start_date: 2026-12-19
+    status: wishlist
+  - name: Doctor X：白色黑手党时代
+    cover: /images/collections/2026/055.jpg
+    start_date: 2026-12-19
+    status: wishlist
+  - name: 第二个信号
+    cover: /images/collections/2026/056.jpg
+    start_date: 2026-12-19
+    status: wishlist
