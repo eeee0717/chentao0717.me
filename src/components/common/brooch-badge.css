@@ -1,0 +1,363 @@
+/* Resin-domed circular brooch (滴胶包边胸针) */
+
+@layer components {
+  .brooch-badge-stage {
+    position: relative;
+    display: inline-block;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    appearance: none;
+    perspective: 920px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .brooch-badge-stage[data-flippable='true'] {
+    cursor: pointer;
+  }
+
+  .brooch-badge-stage:focus-visible {
+    outline: 2px solid var(--border);
+    outline-offset: 4px;
+  }
+
+  .brooch-badge-tilt {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--sc, 1));
+    will-change: transform;
+  }
+
+  .brooch-badge-shadow {
+    position: absolute;
+    inset: 3%;
+    border-radius: 9999px;
+    pointer-events: none;
+    transform: translate3d(var(--sx, 2px), calc(var(--sy, 8px) + 7px), -34px) scale(0.99);
+    background: radial-gradient(
+      circle,
+      rgba(20, 15, 10, 0.44) 0%,
+      rgba(20, 15, 10, 0.22) 50%,
+      transparent 74%
+    );
+    filter: blur(12px);
+    opacity: 0.92;
+  }
+
+  .brooch-badge-flipper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    transform-style: preserve-3d;
+    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .brooch-badge-stage[data-flipped='true'] .brooch-badge-flipper {
+    transform: rotateY(180deg);
+  }
+
+  /* 3D extruded solid metal side wall stack */
+  .brooch-badge-edge {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: conic-gradient(
+      from 200deg,
+      var(--bb-edge-dark) 0deg,
+      var(--bb-edge-mid) 58deg,
+      var(--bb-edge-hi) 110deg,
+      var(--bb-edge-dark) 168deg,
+      var(--bb-edge-mid) 225deg,
+      var(--bb-edge-hi) 288deg,
+      var(--bb-edge-dark) 360deg
+    );
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  }
+
+  .brooch-badge-edge-1 { transform: translateZ(2.4px); }
+  .brooch-badge-edge-2 { transform: translateZ(1.2px); }
+  .brooch-badge-edge-3 { transform: translateZ(0px); }
+  .brooch-badge-edge-4 { transform: translateZ(-1.2px); }
+  .brooch-badge-edge-5 { transform: translateZ(-2.4px); }
+  .brooch-badge-edge-6 { transform: translateZ(-3.2px); }
+
+  .brooch-badge-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .brooch-badge-face-front {
+    transform: translateZ(3.6px);
+  }
+
+  .brooch-badge-face-back {
+    transform: rotateY(180deg) translateZ(3.6px);
+  }
+
+  /* Metallic rim & cast-backplate palettes */
+  .brooch-badge-stage[data-metal='silver'] {
+    --bb-c1: #4f5763;
+    --bb-c2: #eaf0f7;
+    --bb-c3: #8a95a3;
+    --bb-c4: #2d343e;
+    --bb-c5: #cfd8e4;
+    --bb-c6: #ffffff;
+    --bb-c7: #606a78;
+    --bb-edge-dark: #2c333c;
+    --bb-edge-mid: #7d8794;
+    --bb-edge-hi: #dce3ec;
+    --bb-patina: rgba(24, 30, 38, 0.62);
+    --bb-back-base: radial-gradient(circle at 34% 26%, #dde3ea 0%, #99a3b0 46%, #57606c 100%);
+    --bb-back-ink: rgba(28, 34, 42, 0.8);
+  }
+
+  .brooch-badge-stage[data-metal='bronze'] {
+    --bb-c1: #5c3f24;
+    --bb-c2: #f1d29e;
+    --bb-c3: #a47644;
+    --bb-c4: #362312;
+    --bb-c5: #d6aa6b;
+    --bb-c6: #fff1d4;
+    --bb-c7: #704e2c;
+    --bb-edge-dark: #382513;
+    --bb-edge-mid: #966b3c;
+    --bb-edge-hi: #e8c58b;
+    --bb-patina: rgba(34, 20, 8, 0.68);
+    --bb-back-base: radial-gradient(circle at 34% 26%, #edd1a0 0%, #a87e4c 46%, #5d4022 100%);
+    --bb-back-ink: rgba(40, 24, 10, 0.82);
+  }
+
+  .brooch-badge-stage[data-metal='gold'] {
+    --bb-c1: #82601d;
+    --bb-c2: #fce8a6;
+    --bb-c3: #c49636;
+    --bb-c4: #4d350c;
+    --bb-c5: #e9cc78;
+    --bb-c6: #fff9de;
+    --bb-c7: #967022;
+    --bb-edge-dark: #4c340b;
+    --bb-edge-mid: #b38930;
+    --bb-edge-hi: #f5df9c;
+    --bb-patina: rgba(44, 28, 4, 0.68);
+    --bb-back-base: radial-gradient(circle at 34% 26%, #f8e5a5 0%, #c4973a 46%, #705014 100%);
+    --bb-back-ink: rgba(48, 32, 8, 0.82);
+  }
+
+  /* Slim polished metallic bezel lip */
+  .brooch-badge-bezel {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: conic-gradient(
+      from var(--sheen-angle, 216deg),
+      var(--bb-c1) 0deg,
+      var(--bb-c2) 44deg,
+      var(--bb-c3) 96deg,
+      var(--bb-c4) 152deg,
+      var(--bb-c5) 216deg,
+      var(--bb-c6) 256deg,
+      var(--bb-c7) 312deg,
+      var(--bb-c1) 360deg
+    );
+    box-shadow:
+      inset 0 2px 2px rgba(255, 252, 240, 0.82),
+      inset 0 -3px 5px var(--bb-patina),
+      0 1px 2px rgba(15, 11, 7, 0.55);
+  }
+
+  /* Recessed artwork well sealed beneath thick crystal resin dome */
+  .brooch-badge-well {
+    position: absolute;
+    inset: 4.5%;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: #eaeaea;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.72),
+      0 0 0 2px rgba(24, 18, 12, 0.45);
+  }
+
+  .brooch-badge-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* Setting groove shadow & internal crystal refraction edge */
+  .brooch-badge-recess {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    box-shadow:
+      inset 0 4px 10px rgba(18, 14, 10, 0.34),
+      inset 0 -6px 14px rgba(255, 255, 255, 0.44),
+      inset 0 0 0 3px rgba(255, 255, 255, 0.32),
+      inset 0 0 22px rgba(18, 14, 10, 0.14);
+  }
+
+  /* Bottom-right internal caustic bounce glow */
+  .brooch-badge-caustic {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 62% 28% at 62% 94%,
+      rgba(255, 252, 240, 0.48) 0%,
+      rgba(255, 248, 224, 0.14) 48%,
+      transparent 76%
+    );
+    mix-blend-mode: screen;
+  }
+
+  /* Parallax curved sky-window highlight */
+  .brooch-badge-window {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    transform: translate3d(var(--par-x, 0px), var(--par-y, 0px), 0);
+    will-change: transform;
+  }
+
+  /* Pointer-following soft-light specular glare */
+  .brooch-badge-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at var(--gx, 32%) var(--gy, 22%),
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(255, 255, 255, 0.14) 24%,
+      transparent 56%
+    );
+    mix-blend-mode: soft-light;
+    opacity: var(--glare-op, 0.78);
+  }
+
+  .brooch-badge-glare-rim {
+    opacity: 0.34;
+  }
+
+  .brooch-badge-glare-back {
+    opacity: 0.45;
+  }
+
+  /* Cast-metal backplate with rollover safety clasp */
+  .brooch-badge-backplate {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    background:
+      conic-gradient(
+        from var(--sheen-angle, 216deg),
+        rgba(255, 255, 255, 0.16),
+        rgba(0, 0, 0, 0.16),
+        rgba(255, 255, 255, 0.24),
+        rgba(0, 0, 0, 0.18),
+        rgba(255, 255, 255, 0.16)
+      ),
+      var(--bb-back-base);
+    box-shadow:
+      inset 0 2px 3px rgba(255, 252, 240, 0.72),
+      inset 0 -4px 8px rgba(0, 0, 0, 0.48),
+      0 1px 2px rgba(15, 11, 7, 0.5);
+    overflow: hidden;
+  }
+
+  .brooch-badge-backplate-recess {
+    position: absolute;
+    inset: 7.5%;
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 3px 8px rgba(0, 0, 0, 0.36),
+      inset 0 -2px 4px rgba(255, 255, 255, 0.24),
+      0 0 0 1px rgba(255, 255, 255, 0.22);
+    pointer-events: none;
+  }
+
+  .brooch-badge-backplate-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .brooch-badge-backplate-ink {
+    fill: var(--bb-back-ink);
+    font-weight: 700;
+    filter: drop-shadow(0 0.7px 0 rgba(255, 255, 255, 0.42));
+  }
+
+  /* Scroll-triggered fixed floating brooch anchor */
+  .brooch-floating-anchor {
+    position: fixed;
+    display: inline-flex;
+    line-height: 0;
+    will-change: opacity, transform;
+  }
+
+  .brooch-floating-anchor[data-visible='false'] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, 18px, 0) scale(0.84) rotate(-8deg);
+    transition:
+      opacity 260ms ease,
+      transform 420ms cubic-bezier(0.22, 1.28, 0.36, 1),
+      visibility 0s linear 280ms;
+  }
+
+  .brooch-floating-anchor[data-visible='true'] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    transition:
+      opacity 260ms ease,
+      transform 420ms cubic-bezier(0.22, 1.28, 0.36, 1),
+      visibility 0s linear 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .brooch-badge-tilt {
+      transform: none !important;
+    }
+
+    .brooch-badge-window {
+      transform: none !important;
+    }
+
+    .brooch-badge-flipper {
+      transition-duration: 180ms;
+    }
+
+    .brooch-badge-glare {
+      opacity: 0.32;
+    }
+
+    .brooch-floating-anchor,
+    .brooch-floating-anchor[data-visible='false'],
+    .brooch-floating-anchor[data-visible='true'] {
+      transform: none !important;
+      transition: opacity 150ms ease, visibility 0s linear 0s;
+    }
+  }
+}
