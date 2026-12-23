@@ -20,6 +20,7 @@ export function applyTheme(dark: boolean): void {
     return
 
   document.documentElement.classList.toggle('dark', dark)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light')
 }
 

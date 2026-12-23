@@ -25,6 +25,7 @@
     "class-variance-authority": "latest",
     "clsx": "latest",
     "dayjs": "^1.11.11",
+    "glisse": "^1.0.2",
     "html-to-image": "^1.11.13",
     "lucide-react": "latest",
     "qrcode": "^1.5.4",
