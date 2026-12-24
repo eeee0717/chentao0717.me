@@ -1,3 +1,5 @@
+export { HorizontalGallery } from './HorizontalGallery'
+export type { GalleryItem, HorizontalGalleryProps } from './HorizontalGallery'
 export { InteractiveStage } from './InteractiveStage'
 export type { InteractiveStageProps } from './InteractiveStage'
 export { MusicPlayer } from './MusicPlayer'
