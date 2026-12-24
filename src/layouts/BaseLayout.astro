@@ -8,6 +8,7 @@ interface Props {
   ogImage?: string
   ogType?: 'website' | 'article'
   publishedTime?: string
+  noindex?: boolean
 }
 
 const {
@@ -16,6 +17,7 @@ const {
   ogImage = '/og/site.png',
   ogType = 'website',
   publishedTime,
+  noindex = false,
 } = Astro.props
 
 const siteOrigin = Astro.site ?? new URL('https://chentao0717.cn')
@@ -34,6 +36,7 @@ const ogImageUrl = new URL(ogImage, siteOrigin).toString()
     <link rel="alternate" type="application/rss+xml" title="槑囿脑袋" href={new URL('/rss.xml', siteOrigin).toString()} />
     <link rel="stylesheet" href="/fonts/geist/index.css" />
     <title>{title}</title>
+    {noindex && <meta name="robots" content="noindex, nofollow, noarchive" />}
     <meta name="description" content={description} />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="槑囿脑袋" />

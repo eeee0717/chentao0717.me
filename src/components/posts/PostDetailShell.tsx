@@ -29,12 +29,14 @@ export function PostDetailShell({
   headings,
   prevPost,
   nextPost,
+  isPrivate = false,
   children,
 }: {
   post: PostSummary
   headings: PostHeading[]
   prevPost?: PostSummary
   nextPost?: PostSummary
+  isPrivate?: boolean
   children: ReactNode
 }) {
   const [summaryOpen, setSummaryOpen] = useState(true)
@@ -140,16 +142,28 @@ export function PostDetailShell({
         tocHeadings.length > 0 && 'xl:mx-0 xl:max-w-none',
       )}
     >
-      <header className="rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow sm:p-8">
+      <header className="relative rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow sm:p-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <a
-            href="/posts"
-            className={cn(buttonVariants({ variant: 'neutral', size: 'xs' }), 'font-mono')}
-          >
-            <ArrowLeft />
-            博客
-          </a>
-          <ShareCardDialog post={post} />
+          {isPrivate
+            ? (
+              <a
+                href="/"
+                className={cn(buttonVariants({ variant: 'neutral', size: 'xs' }), 'font-mono')}
+              >
+                <ArrowLeft />
+                首页
+              </a>
+              )
+            : (
+              <a
+                href="/posts"
+                className={cn(buttonVariants({ variant: 'neutral', size: 'xs' }), 'font-mono')}
+              >
+                <ArrowLeft />
+                博客
+              </a>
+              )}
+          {!isPrivate && <ShareCardDialog post={post} />}
         </div>
 
         <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs">
@@ -236,7 +250,7 @@ export function PostDetailShell({
         </div>
       )}
 
-      <div className="rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow sm:p-9">
+      <div className="relative rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow sm:p-9">
         <article
           ref={articleRef}
           lang={post.lang === 'en' ? 'en' : 'zh-CN'}
@@ -290,7 +304,7 @@ export function PostDetailShell({
   )
 
   return (
-    <SiteShell currentPath={`/posts/${post.postId}`}>
+    <SiteShell currentPath={isPrivate ? '/private' : `/posts/${post.postId}`}>
       <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 sm:py-10">
         {tocHeadings.length > 0
           ? (

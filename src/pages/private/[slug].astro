@@ -1,0 +1,39 @@
+---
+import { render } from 'astro:content'
+import { PostDetailShell } from '@/components/posts/PostDetailShell'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getRoutablePrivatePosts, toPrivatePostSummary } from '@/lib/private-posts'
+
+export async function getStaticPaths() {
+  const posts = await getRoutablePrivatePosts()
+
+  return posts.map(({ entry, slug }) => ({
+    params: { slug },
+    props: {
+      post: entry,
+      slug,
+    },
+  }))
+}
+
+const { post, slug } = Astro.props
+const { Content, headings } = await render(post)
+const postSummary = toPrivatePostSummary(post, slug)
+---
+
+<BaseLayout
+  title={`${postSummary.title} · 槑囿脑袋`}
+  description="私密文章"
+  ogImage="/og/site.png"
+  ogType="article"
+  noindex={true}
+>
+  <PostDetailShell
+    client:load
+    post={postSummary}
+    headings={headings}
+    isPrivate={true}
+  >
+    <Content />
+  </PostDetailShell>
+</BaseLayout>

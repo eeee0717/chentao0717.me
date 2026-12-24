@@ -22,6 +22,8 @@ public/og/
 # Private content - not committed to Git
 content/private/
 **/*.private.md
+**/*.private.mdx
+public/private/
 
 .claude
 specs/*

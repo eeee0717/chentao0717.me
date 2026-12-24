@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node script/sync-post-frontmatter.mjs && astro dev --port 3333",
     "build": "node script/sync-post-frontmatter.mjs && tsx script/generate-og.ts && astro build",
+    "deploy": "node script/deploy-pages.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
@@ -52,7 +53,8 @@
     "sharp": "^0.34.5",
     "simple-git-hooks": "^2.11.1",
     "tsx": "^4.21.0",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "wrangler": "^4.177.0"
   },
   "simple-git-hooks": {
     "pre-commit": "node script/sync-post-frontmatter.mjs --staged && npx tsx script/generate-ai-summary.ts && npx tsx script/check-private.ts && pnpm lint-staged"
