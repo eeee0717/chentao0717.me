@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, Ref } from 'react'
 import { Glass } from 'glisse'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 
@@ -11,6 +11,12 @@ export interface MusicTrack {
   cover?: string
 }
 
+export interface MusicPlayerHandle {
+  play: () => void
+  pause: () => void
+  toggle: () => void
+}
+
 export interface MusicPlayerProps {
   title?: string
   artist?: string
@@ -18,10 +24,13 @@ export interface MusicPlayerProps {
   cover?: string
   tracks?: MusicTrack[]
   loop?: boolean
+  visible?: boolean
+  onPlayingChange?: (playing: boolean) => void
   variant?: 'regular' | 'clear'
   interactive?: boolean
   glassStyle?: CSSProperties
   className?: string
+  ref?: Ref<MusicPlayerHandle>
 }
 
 function PlayIcon() {
@@ -97,10 +106,13 @@ export function MusicPlayer({
   cover,
   tracks,
   loop = false,
+  visible = true,
+  onPlayingChange,
   variant,
   interactive = true,
   glassStyle,
   className,
+  ref,
 }: MusicPlayerProps) {
   const playlist = useMemo<MusicTrack[]>(() => {
     if (tracks && tracks.length > 0)
@@ -124,6 +136,16 @@ export function MusicPlayer({
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const resumeAfterSwitchRef = useRef(false)
   const prevSrcRef = useRef<string | null>(null)
+  const onPlayingChangeRef = useRef(onPlayingChange)
+
+  useEffect(() => {
+    onPlayingChangeRef.current = onPlayingChange
+  }, [onPlayingChange])
+
+  const updatePlaying = useCallback((nextPlaying: boolean) => {
+    setIsPlaying(nextPlaying)
+    onPlayingChangeRef.current?.(nextPlaying)
+  }, [])
 
   const safeIndex = playlist.length > 0 ? Math.min(currentIndex, playlist.length - 1) : 0
   const currentTrack = playlist[safeIndex]
@@ -154,27 +176,42 @@ export function MusicPlayer({
       if (resumeAfterSwitchRef.current) {
         resumeAfterSwitchRef.current = false
         audio.play().catch(() => {
-          setIsPlaying(false)
+          updatePlaying(false)
         })
       }
     }
     prevSrcRef.current = trackSrc
-  }, [currentTrack?.src])
+  }, [currentTrack?.src, updatePlaying])
+
+  const handlePlay = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio)
+      return
+    audio.play().catch(() => {
+      updatePlaying(false)
+    })
+  }, [updatePlaying])
+
+  const handlePause = useCallback(() => {
+    audioRef.current?.pause()
+  }, [])
 
   const handleTogglePlay = useCallback(() => {
     const audio = audioRef.current
     if (!audio)
       return
 
-    if (audio.paused) {
-      audio.play().catch(() => {
-        setIsPlaying(false)
-      })
-    }
-    else {
-      audio.pause()
-    }
-  }, [])
+    if (audio.paused)
+      handlePlay()
+    else
+      handlePause()
+  }, [handlePlay, handlePause])
+
+  useImperativeHandle(ref, () => ({
+    play: handlePlay,
+    pause: handlePause,
+    toggle: handleTogglePlay,
+  }), [handlePlay, handlePause, handleTogglePlay])
 
   const handleNext = useCallback(() => {
     if (playlist.length <= 1)
@@ -186,7 +223,7 @@ export function MusicPlayer({
   const handleEnded = useCallback(() => {
     if (playlist.length <= 1) {
       if (!loop)
-        setIsPlaying(false)
+        updatePlaying(false)
       return
     }
 
@@ -196,9 +233,9 @@ export function MusicPlayer({
       setCurrentIndex(prev => (prev + 1) % playlist.length)
     }
     else {
-      setIsPlaying(false)
+      updatePlaying(false)
     }
-  }, [playlist.length, safeIndex, loop])
+  }, [playlist.length, safeIndex, loop, updatePlaying])
 
   useEffect(() => {
     if (!mounted || !currentTrack || typeof navigator === 'undefined' || !('mediaSession' in navigator))
@@ -225,12 +262,10 @@ export function MusicPlayer({
     }
 
     setHandler('play', () => {
-      audioRef.current?.play().catch(() => {
-        setIsPlaying(false)
-      })
+      handlePlay()
     })
     setHandler('pause', () => {
-      audioRef.current?.pause()
+      handlePause()
     })
     setHandler('nexttrack', hasMultiple ? handleNext : null)
 
@@ -239,87 +274,91 @@ export function MusicPlayer({
       setHandler('pause', null)
       setHandler('nexttrack', null)
     }
-  }, [mounted, currentTrack, hasMultiple, handleNext])
+  }, [mounted, currentTrack, hasMultiple, handleNext, handlePlay, handlePause])
 
   if (!mounted || !currentTrack)
     return null
 
   return createPortal(
-    <div
-      className="not-prose pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)]"
-    >
+    <>
       <audio
         ref={audioRef}
         src={currentTrack.src}
         preload="metadata"
         loop={!hasMultiple && loop}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
+        onPlay={() => updatePlaying(true)}
+        onPause={() => updatePlaying(false)}
         onEnded={handleEnded}
-        onError={() => setIsPlaying(false)}
+        onError={() => updatePlaying(false)}
       />
 
-      <Glass
-        role="region"
-        aria-label="音乐播放器"
-        variant={variant}
-        interactive={interactive}
-        style={glassStyle ? { ...PILL_GLASS_STYLE, ...glassStyle } : PILL_GLASS_STYLE}
-        className={cn(
-          'pointer-events-auto flex h-[48px] w-full max-w-[380px] items-center pl-[14px] pr-2 select-none shadow-[0_8px_24px_rgb(0_0_0/0.12)] [--lg-glass:rgb(255_255_255/0.3)] [--lg-glass-clear:rgb(255_255_255/0.3)] dark:shadow-[0_10px_28px_rgb(0_0_0/0.4)] dark:[--lg-glass:rgb(24_24_28/0.3)] dark:[--lg-glass-clear:rgb(24_24_28/0.3)]',
-          className,
-        )}
-      >
-        <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-black/[0.08] text-[var(--lg-foreground)] ring-1 ring-black/10 dark:bg-white/[0.12] dark:ring-white/15">
-          {currentTrack.cover
-            ? (
-              <img
-                src={currentTrack.cover}
-                alt={currentTrack.title}
-                draggable={false}
-                className="size-full object-cover"
-              />
-              )
-            : (
-              <NoteFallbackIcon />
-              )}
-        </div>
-
-        <div className="min-w-0 flex-1 pl-2.5 pr-1.5">
-          <div className="truncate text-[13px] font-semibold leading-[15px] tracking-[-0.01em] text-[var(--lg-foreground)]">
-            {currentTrack.title}
-          </div>
-          {currentTrack.artist && (
-            <div className="truncate text-[11px] font-normal leading-[13px] text-[var(--lg-foreground)]/74">
-              {currentTrack.artist}
-            </div>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center">
-          <button
-            type="button"
-            onClick={handleTogglePlay}
-            aria-label={isPlaying ? '暂停播放' : '开始播放'}
-            aria-pressed={isPlaying}
-            className="inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full text-[var(--lg-foreground)] transition-transform hover:bg-black/[0.06] active:scale-90 dark:hover:bg-white/[0.12]"
+      {visible && (
+        <div
+          className="not-prose pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-4 duration-300"
+        >
+          <Glass
+            role="region"
+            aria-label="音乐播放器"
+            variant={variant}
+            interactive={interactive}
+            style={glassStyle ? { ...PILL_GLASS_STYLE, ...glassStyle } : PILL_GLASS_STYLE}
+            className={cn(
+              'pointer-events-auto flex h-[48px] w-full max-w-[380px] items-center pl-[14px] pr-2 select-none shadow-[0_8px_24px_rgb(0_0_0/0.12)] [--lg-glass:rgb(255_255_255/0.3)] [--lg-glass-clear:rgb(255_255_255/0.3)] dark:shadow-[0_10px_28px_rgb(0_0_0/0.4)] dark:[--lg-glass:rgb(24_24_28/0.3)] dark:[--lg-glass-clear:rgb(24_24_28/0.3)]',
+              className,
+            )}
           >
-            {isPlaying ? <PauseIcon /> : <PlayIcon />}
-          </button>
+            <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-black/[0.08] text-[var(--lg-foreground)] ring-1 ring-black/10 dark:bg-white/[0.12] dark:ring-white/15">
+              {currentTrack.cover
+                ? (
+                  <img
+                    src={currentTrack.cover}
+                    alt={currentTrack.title}
+                    draggable={false}
+                    className="size-full object-cover"
+                  />
+                  )
+                : (
+                  <NoteFallbackIcon />
+                  )}
+            </div>
 
-          {hasMultiple && (
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="下一首"
-              className="inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full text-[var(--lg-foreground)] transition-transform hover:bg-black/[0.06] active:scale-90 dark:hover:bg-white/[0.12]"
-            >
-              <NextIcon />
-            </button>
-          )}
+            <div className="min-w-0 flex-1 pl-2.5 pr-1.5">
+              <div className="truncate text-[13px] font-semibold leading-[15px] tracking-[-0.01em] text-[var(--lg-foreground)]">
+                {currentTrack.title}
+              </div>
+              {currentTrack.artist && (
+                <div className="truncate text-[11px] font-normal leading-[13px] text-[var(--lg-foreground)]/74">
+                  {currentTrack.artist}
+                </div>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center">
+              <button
+                type="button"
+                onClick={handleTogglePlay}
+                aria-label={isPlaying ? '暂停播放' : '开始播放'}
+                aria-pressed={isPlaying}
+                className="inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full text-[var(--lg-foreground)] transition-transform hover:bg-black/[0.06] active:scale-90 dark:hover:bg-white/[0.12]"
+              >
+                {isPlaying ? <PauseIcon /> : <PlayIcon />}
+              </button>
+
+              {hasMultiple && (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  aria-label="下一首"
+                  className="inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full text-[var(--lg-foreground)] transition-transform hover:bg-black/[0.06] active:scale-90 dark:hover:bg-white/[0.12]"
+                >
+                  <NextIcon />
+                </button>
+              )}
+            </div>
+          </Glass>
         </div>
-      </Glass>
-    </div>,
+      )}
+    </>,
     document.body,
   )
 }

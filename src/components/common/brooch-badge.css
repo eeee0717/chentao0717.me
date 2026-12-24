@@ -333,6 +333,7 @@
     transition:
       opacity 260ms ease,
       transform 420ms cubic-bezier(0.22, 1.28, 0.36, 1),
+      bottom 300ms ease,
       visibility 0s linear 0s;
   }
 

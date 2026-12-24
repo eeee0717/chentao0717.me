@@ -1,6 +1,6 @@
 import type { PointerEvent, TouchEvent } from 'react'
 import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -48,7 +48,6 @@ const DRAG_THRESHOLD_PX = 6
 export function HorizontalGallery({
   items,
   title,
-  badge,
   aspect = '4/3',
   cardSize = 'md',
   className,
@@ -65,47 +64,11 @@ export function HorizontalGallery({
   const lightboxTouchRef = useRef<{ x: number, y: number } | null>(null)
 
   const [isDragging, setIsDragging] = useState(false)
-  const [canScrollPrev, setCanScrollPrev] = useState(false)
-  const [canScrollNext, setCanScrollNext] = useState(items.length > 1)
-  const [activeIndex, setActiveIndex] = useState(0)
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
 
   const selectedItem = selectedIndex !== null ? items[selectedIndex] : undefined
   const totalCount = items.length
-
-  const updateScrollState = useCallback(() => {
-    const el = scrollerRef.current
-    if (!el)
-      return
-
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth)
-    const current = el.scrollLeft
-
-    setCanScrollPrev(current > 2)
-    setCanScrollNext(maxScroll > 2 && current < maxScroll - 2)
-
-    const firstFrame = el.querySelector<HTMLElement>('[data-gallery-frame]')
-    if (firstFrame && totalCount > 0) {
-      const step = firstFrame.offsetWidth
-      const index = step > 0 ? Math.round(current / step) : 0
-      setActiveIndex(Math.min(totalCount - 1, Math.max(0, index)))
-    }
-  }, [totalCount])
-
-  useEffect(() => {
-    const el = scrollerRef.current
-    if (!el)
-      return
-
-    updateScrollState()
-    el.addEventListener('scroll', updateScrollState, { passive: true })
-    window.addEventListener('resize', updateScrollState, { passive: true })
-
-    return () => {
-      el.removeEventListener('scroll', updateScrollState)
-      window.removeEventListener('resize', updateScrollState)
-    }
-  }, [updateScrollState])
+  const hasAnyCaption = items.some(item => Boolean(item.caption))
 
   useEffect(() => {
     if (selectedIndex === null || totalCount === 0)
@@ -125,24 +88,6 @@ export function HorizontalGallery({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [selectedIndex, totalCount])
-
-  function scrollByFrame(direction: -1 | 1) {
-    const el = scrollerRef.current
-    if (!el)
-      return
-    const firstFrame = el.querySelector<HTMLElement>('[data-gallery-frame]')
-    const step = firstFrame ? firstFrame.offsetWidth : el.clientWidth * 0.8
-    el.scrollBy({ left: direction * step, behavior: 'smooth' })
-  }
-
-  function scrollToFrame(index: number) {
-    const el = scrollerRef.current
-    if (!el)
-      return
-    const firstFrame = el.querySelector<HTMLElement>('[data-gallery-frame]')
-    const step = firstFrame ? firstFrame.offsetWidth : el.clientWidth * 0.8
-    el.scrollTo({ left: index * step, behavior: 'smooth' })
-  }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse' || event.button !== 0)
@@ -260,57 +205,12 @@ export function HorizontalGallery({
   if (totalCount === 0)
     return null
 
-  const badgeLabel = badge ?? `${String(totalCount).padStart(2, '0')} 张`
-  const headerCounter = `${String(activeIndex + 1).padStart(2, '0')} / ${String(totalCount).padStart(2, '0')}`
   const lightboxCounter = selectedIndex !== null
     ? `${String(selectedIndex + 1).padStart(2, '0')} / ${String(totalCount).padStart(2, '0')}`
     : ''
 
   return (
-    <section className={cn('not-prose my-7 space-y-3', className)}>
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Badge className="shrink-0 bg-main font-mono text-[10px] font-heading text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]">
-            {badgeLabel}
-          </Badge>
-          {title && (
-            <h3 className="truncate text-sm font-heading tracking-tight text-foreground sm:text-base">
-              {title}
-            </h3>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden font-mono text-xs text-foreground/65 sm:inline">
-            {headerCounter}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="neutral"
-              size="icon-xs"
-              disabled={!canScrollPrev}
-              onClick={() => scrollByFrame(-1)}
-              aria-label="上一张照片"
-              className="cursor-pointer"
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              type="button"
-              variant="neutral"
-              size="icon-xs"
-              disabled={!canScrollNext}
-              onClick={() => scrollByFrame(1)}
-              aria-label="下一张照片"
-              className="cursor-pointer"
-            >
-              <ChevronRight />
-            </Button>
-          </div>
-        </div>
-      </header>
-
+    <section aria-label={title ?? '照片画廊'} className={cn('not-prose my-7', className)}>
       <div className="bg-dot-grid overflow-hidden rounded-base border-2 border-border shadow-shadow">
         <div
           ref={scrollerRef}
@@ -330,7 +230,7 @@ export function HorizontalGallery({
             {items.map((item, index) => {
               const num = String(index + 1).padStart(2, '0')
               const serialBg = SERIAL_COLORS[index % SERIAL_COLORS.length]
-              const displayCaption = item.caption ?? item.alt ?? `FRAME ${num}`
+              const displayCaption = item.caption ?? ''
               const altText = item.alt ?? item.caption ?? `画廊照片 ${num}`
 
               return (
@@ -350,9 +250,11 @@ export function HorizontalGallery({
                       NO.
                       {num}
                     </span>
-                    <span className="truncate font-mono text-[11px] text-foreground/65">
-                      {item.date ?? 'FRAME'}
-                    </span>
+                    {item.date && (
+                      <span className="truncate font-mono text-[11px] text-foreground/65">
+                        {item.date}
+                      </span>
+                    )}
                   </div>
 
                   <button
@@ -388,47 +290,22 @@ export function HorizontalGallery({
                     </div>
                   </button>
 
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-border bg-secondary-background px-3 py-2">
-                    <span className="truncate text-xs font-heading text-foreground/90">
-                      {displayCaption}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10px] text-foreground/50">
-                      {num}
-                    </span>
-                  </div>
+                  {hasAnyCaption && (
+                    <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-border bg-secondary-background px-3 py-2">
+                      <span className="truncate text-xs font-heading text-foreground/90">
+                        {displayCaption}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10px] text-foreground/50">
+                        {num}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )
             })}
           </div>
         </div>
       </div>
-
-      <footer className="flex items-center justify-between gap-3 px-0.5">
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="切换画廊位置">
-          {items.map((item, index) => {
-            const active = index === activeIndex
-            return (
-              <button
-                key={`dot-${item.src}-${index}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={`跳至第 ${index + 1} 张`}
-                onClick={() => scrollToFrame(index)}
-                className={cn(
-                  'h-2.5 cursor-pointer rounded-full border-2 border-border transition-all',
-                  active
-                    ? 'w-6 bg-main'
-                    : 'w-2.5 bg-secondary-background hover:bg-foreground/20',
-                )}
-              />
-            )
-          })}
-        </div>
-        <span className="shrink-0 font-mono text-[11px] text-foreground/60">
-          左右滑动 / 拖拽 · 点击查看大图
-        </span>
-      </footer>
 
       <Dialog
         open={selectedIndex !== null}
@@ -482,9 +359,11 @@ export function HorizontalGallery({
                   <ChevronLeft />
                   上一张
                 </Button>
-                <span className="truncate font-mono text-xs text-foreground/75">
-                  {selectedItem.caption ?? selectedItem.alt ?? ''}
-                </span>
+                {selectedItem.caption && (
+                  <span className="truncate font-mono text-xs text-foreground/75">
+                    {selectedItem.caption}
+                  </span>
+                )}
                 <Button
                   type="button"
                   size="sm"

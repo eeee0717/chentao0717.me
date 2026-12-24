@@ -128,6 +128,9 @@ export interface BroochBadgeProps {
   flipped?: boolean
   defaultFlipped?: boolean
   onFlippedChange?: (flipped: boolean) => void
+  onClick?: () => void
+  ariaLabel?: string
+  tooltip?: string
   className?: string
 }
 
@@ -144,6 +147,9 @@ export function BroochBadge({
   flipped: controlledFlipped,
   defaultFlipped = false,
   onFlippedChange,
+  onClick,
+  ariaLabel,
+  tooltip,
   className,
 }: BroochBadgeProps) {
   const preset = variant ? PIG_BROOCH_PRESETS[variant] : undefined
@@ -277,13 +283,14 @@ export function BroochBadge({
     scheduleTick()
   }
 
-  const handleToggleFlip = () => {
-    if (!flippable)
-      return
-    const next = !isFlipped
-    if (!isControlled)
-      setInternalFlipped(next)
-    onFlippedChange?.(next)
+  const handleClick = () => {
+    if (flippable) {
+      const next = !isFlipped
+      if (!isControlled)
+        setInternalFlipped(next)
+      onFlippedChange?.(next)
+    }
+    onClick?.()
   }
 
   const pinStops = METAL_PIN_STOPS[resolvedMetal]
@@ -501,21 +508,21 @@ export function BroochBadge({
 
   const stageStyle = { width: size, height: size }
 
-  if (flippable) {
+  if (flippable || onClick) {
     return (
       <button
         type="button"
         className={cn('brooch-badge-stage shrink-0', className)}
         style={stageStyle}
         data-metal={resolvedMetal}
-        data-flippable="true"
+        data-flippable={flippable ? 'true' : 'false'}
         data-flipped={isFlipped ? 'true' : 'false'}
-        aria-pressed={isFlipped}
-        aria-label={`${resolvedAlt}，点击${isFlipped ? '翻回正面' : '翻看背面别针'}`}
-        title={isFlipped ? '点击翻回正面' : '点击翻看背面别针'}
+        aria-pressed={flippable ? isFlipped : undefined}
+        aria-label={ariaLabel ?? (flippable ? `${resolvedAlt}，点击${isFlipped ? '翻回正面' : '翻看背面别针'}` : resolvedAlt)}
+        title={tooltip ?? (flippable ? (isFlipped ? '点击翻回正面' : '点击翻看背面别针') : undefined)}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        onClick={handleToggleFlip}
+        onClick={handleClick}
       >
         {innerContent}
       </button>
