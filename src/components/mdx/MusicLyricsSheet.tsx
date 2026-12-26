@@ -637,8 +637,10 @@ export function MusicLyricsSheet({
               disabled={safeDuration <= 0}
               onChange={event => setSeekingTime(Number(event.target.value))}
               onPointerUp={commitSeek}
+              onPointerCancel={commitSeek}
               onMouseUp={commitSeek}
               onTouchEnd={commitSeek}
+              onTouchCancel={commitSeek}
               onKeyUp={commitSeek}
               className={cn('am-scrubber', isMixing && 'am-scrubber-mixing')}
               style={{ '--am-progress': `${progressPct}%` } as CSSProperties}
