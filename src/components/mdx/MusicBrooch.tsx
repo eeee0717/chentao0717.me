@@ -35,10 +35,11 @@ export interface MusicBroochProps {
 
 /**
  * Interactive Pig King brooch trigger that starts background music on click.
- * - Idle: sits on the right edge of the article title card aligned vertically with `<h1>`.
- * - Active: glides smoothly to a fixed right-edge companion spot above the bottom
- *   MusicPlayer pill, auto-tucks to a 1/3 peek when idle, and pops back out with a
- *   consistent left-side Neobrutalism speech bubble on hover, click, or first play of a track.
+ * - Starts perched at the fixed right edge of the viewport above the bottom
+ *   MusicPlayer pill, fully visible before the first click.
+ * - After clicking and finishing the track's speech bubble, auto-tucks to a 1/3
+ *   peek and pops back out with a consistent left-side Neobrutalism speech bubble
+ *   on hover, click, or first play of an unshown track.
  */
 export function MusicBrooch({
   variant = 'king',
@@ -66,7 +67,6 @@ export function MusicBrooch({
   className,
 }: MusicBroochProps) {
   const playerRef = useRef<MusicPlayerHandle | null>(null)
-  const idleRef = useRef<HTMLDivElement | null>(null)
   const companionRef = useRef<HTMLDivElement | null>(null)
   const tuckTimerRef = useRef<number | null>(null)
   const prevWhisperRef = useRef<{
@@ -79,13 +79,8 @@ export function MusicBrooch({
   const [mounted, setMounted] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
-  const [headerTarget, setHeaderTarget] = useState<Element | null>(null)
-  const [headerTopY, setHeaderTopY] = useState<number>(106)
   const [titleTopY, setTitleTopY] = useState<number>(184)
-  const [dockTopY, setDockTopY] = useState<number>(728)
   const [playerVisible, setPlayerVisible] = useState(false)
-  const [glideFrom, setGlideFrom] = useState<{ right: number, top: number } | null>(null)
-  const [glideSettled, setGlideSettled] = useState(false)
   const [tucked, setTucked] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -105,7 +100,6 @@ export function MusicBrooch({
 
   useEffect(() => {
     setMounted(true)
-    setHeaderTarget(document.querySelector('main header'))
 
     const mqMobile = window.matchMedia?.('(max-width: 639px)')
     const mqMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -131,56 +125,23 @@ export function MusicBrooch({
     && offset?.y === undefined
 
   useEffect(() => {
-    if (!mounted)
+    if (!mounted || useCompanionMode || fixed || !position.startsWith('top') || offset?.y !== undefined)
       return
 
     const measure = () => {
-      setDockTopY(Math.max(88, window.innerHeight - 104 - resolvedSize))
-
-      const heading = (headerTarget?.querySelector('h1') ?? document.querySelector('main header h1') ?? document.querySelector('h1')) as HTMLElement | null
+      const heading = (document.querySelector('main header h1') ?? document.querySelector('h1')) as HTMLElement | null
       if (!heading)
         return
 
       const headingRect = heading.getBoundingClientRect()
-      if (useCompanionMode && headerTarget) {
-        const headerRect = headerTarget.getBoundingClientRect()
-        const relCenterY = (headingRect.top - headerRect.top) + headingRect.height / 2
-        setHeaderTopY(Math.round(relCenterY - resolvedSize / 2))
-      }
-      else if (position.startsWith('top') && offset?.y === undefined) {
-        const centerY = headingRect.top + window.scrollY + headingRect.height / 2
-        setTitleTopY(Math.max(72, Math.round(centerY - resolvedSize / 2)))
-      }
+      const centerY = headingRect.top + window.scrollY + headingRect.height / 2
+      setTitleTopY(Math.max(72, Math.round(centerY - resolvedSize / 2)))
     }
 
     measure()
     window.addEventListener('resize', measure, { passive: true })
     return () => window.removeEventListener('resize', measure)
-  }, [mounted, useCompanionMode, headerTarget, position, offset?.y, resolvedSize])
-
-  // Trigger glide animation on the next frame after first activation.
-  useEffect(() => {
-    if (!playerVisible || glideSettled)
-      return
-
-    if (reduceMotion) {
-      setGlideSettled(true)
-      return
-    }
-
-    let raf2 = 0
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
-        setGlideSettled(true)
-      })
-    })
-
-    return () => {
-      cancelAnimationFrame(raf1)
-      if (raf2)
-        cancelAnimationFrame(raf2)
-    }
-  }, [playerVisible, glideSettled, reduceMotion])
+  }, [mounted, useCompanionMode, fixed, position, offset?.y, resolvedSize])
 
   // Trigger each track's speech bubble once per visit (pure in-memory, resets on reload).
   useEffect(() => {
@@ -294,14 +255,6 @@ export function MusicBrooch({
   function handleClick() {
     clearTuckTimer()
     if (!playerVisible) {
-      if (useCompanionMode && idleRef.current) {
-        const rect = idleRef.current.getBoundingClientRect()
-        setGlideFrom({
-          right: Math.max(0, window.innerWidth - rect.right),
-          top: rect.top,
-        })
-        setGlideSettled(false)
-      }
       setTucked(false)
       setPlayerVisible(true)
 
@@ -339,38 +292,16 @@ export function MusicBrooch({
     />
   )
 
-  const companionTransform = !glideSettled
-    ? 'translate3d(0, 0, 0)'
-    : (tucked ? 'translate3d(66%, 0, 0)' : 'translate3d(-10px, 0, 0)')
+  const companionTransform = tucked ? 'translate3d(66%, 0, 0)' : 'translate3d(-10px, 0, 0)'
 
   const companionTransition = reduceMotion
     ? 'none'
-    : 'top 480ms cubic-bezier(0.22, 1, 0.36, 1), right 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1)'
+    : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)'
 
   return (
     <>
-      {/* Idle phase: perched at the right edge of the article title card */}
-      {mounted && useCompanionMode && !playerVisible && headerTarget && createPortal(
-        <div
-          ref={idleRef}
-          className="not-prose absolute -right-3 inline-flex leading-none sm:-right-5"
-          style={{ zIndex, top: headerTopY }}
-        >
-          <BroochBadge
-            variant={variant}
-            size={resolvedSize}
-            flippable={false}
-            onClick={handleClick}
-            ariaLabel={tooltip}
-            tooltip={tooltip}
-            className={className}
-          />
-        </div>,
-        headerTarget,
-      )}
-
-      {/* Active companion phase: glides to fixed right edge, auto-tucks to 1/3 peek, pops out with bubble */}
-      {mounted && useCompanionMode && playerVisible && createPortal(
+      {/* Fixed right-edge companion: fully visible before first click, auto-tucks to 1/3 peek after bubble */}
+      {mounted && useCompanionMode && createPortal(
         <div
           ref={companionRef}
           onPointerEnter={(event) => {
@@ -384,14 +315,14 @@ export function MusicBrooch({
             if (event.pointerType !== 'mouse')
               return
             setHovered(false)
-            if (!activeWhisper && !sheetOpen)
+            if (playerVisible && !activeWhisper && !sheetOpen)
               scheduleTuck(350)
           }}
           className="not-prose fixed inline-flex leading-none"
           style={{
             zIndex,
-            right: !glideSettled && glideFrom ? glideFrom.right : 0,
-            top: !glideSettled && glideFrom ? glideFrom.top : dockTopY,
+            right: 0,
+            bottom: 'calc(104px + env(safe-area-inset-bottom))',
             transform: companionTransform,
             transition: companionTransition,
           }}
