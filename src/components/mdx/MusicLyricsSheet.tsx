@@ -391,7 +391,7 @@ export function MusicLyricsSheet({
         aria-modal="true"
         aria-label={`${track.title} 歌词`}
         className={cn(
-          'relative flex h-[55dvh] w-full flex-col overflow-hidden rounded-t-[32px] border border-white/15 bg-[#0d0f14] text-white shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:h-[55vh] sm:w-[min(92vw,500px)] sm:rounded-[32px]',
+          'relative flex h-[55dvh] w-full flex-col overflow-hidden rounded-t-[32px] border-t border-x-0 border-b-0 border-white/15 bg-[#0d0f14] text-white shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:h-[55vh] sm:w-[min(92vw,500px)] sm:rounded-[32px] sm:border',
           closing ? 'am-sheet-panel-closing' : 'am-sheet-panel',
         )}
         style={
@@ -480,7 +480,7 @@ export function MusicLyricsSheet({
           ref={scrollRef}
           onWheel={handleUserBrowse}
           onTouchMove={handleUserBrowse}
-          className="am-lyrics-mask relative z-10 min-h-0 flex-1 overflow-y-auto px-6 pt-[14%] pb-[36%] sm:px-7"
+          className="am-lyrics-mask relative z-10 min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-[36%] sm:px-7 sm:pt-[12%]"
         >
           {loading && !hasVisibleLines && (
             <p className="py-12 text-center text-sm text-white/55">
@@ -583,7 +583,7 @@ export function MusicLyricsSheet({
         </div>
 
         {/* Bottom scrubber & playback transport */}
-        <div className="relative z-10 shrink-0 px-6 pt-2 pb-[max(18px,env(safe-area-inset-bottom))] sm:px-7 sm:pb-5">
+        <div className="relative z-10 shrink-0 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] sm:px-7 sm:pb-5">
           <div className="mb-1">
             <input
               type="range"

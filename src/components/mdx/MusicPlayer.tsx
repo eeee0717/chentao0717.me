@@ -160,8 +160,7 @@ export function MusicPlayer({
   const [lyricLines, setLyricLines] = useState<LyricLine[]>([])
   const [lyricsLoading, setLyricsLoading] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const resumeAfterSwitchRef = useRef(false)
-  const prevSrcRef = useRef<string | null>(null)
+  const loadedSrcRef = useRef<string | null>(null)
   const onPlayingChangeRef = useRef(onPlayingChange)
   const onTrackChangeRef = useRef(onTrackChange)
   const onSheetOpenChangeRef = useRef(onSheetOpenChange)
@@ -216,19 +215,11 @@ export function MusicPlayer({
     if (!audio || !trackSrc)
       return
 
-    if (prevSrcRef.current !== null && prevSrcRef.current !== trackSrc) {
-      setCurrentTime(0)
-      setDuration(0)
-      audio.load()
-      if (resumeAfterSwitchRef.current) {
-        resumeAfterSwitchRef.current = false
-        audio.play().catch(() => {
-          updatePlaying(false)
-        })
-      }
+    if (loadedSrcRef.current !== trackSrc) {
+      loadedSrcRef.current = trackSrc
+      audio.src = trackSrc
     }
-    prevSrcRef.current = trackSrc
-  }, [currentTrack?.src, updatePlaying])
+  }, [mounted, currentTrack?.src])
 
   useEffect(() => {
     if (!sheetOpen)
@@ -300,12 +291,16 @@ export function MusicPlayer({
 
   const handlePlay = useCallback(() => {
     const audio = audioRef.current
-    if (!audio)
+    if (!audio || !currentTrack)
       return
+    if (loadedSrcRef.current !== currentTrack.src) {
+      loadedSrcRef.current = currentTrack.src
+      audio.src = currentTrack.src
+    }
     audio.play().catch(() => {
       updatePlaying(false)
     })
-  }, [updatePlaying])
+  }, [currentTrack, updatePlaying])
 
   const handlePause = useCallback(() => {
     audioRef.current?.pause()
@@ -328,19 +323,50 @@ export function MusicPlayer({
     toggle: handleTogglePlay,
   }), [handlePlay, handlePause, handleTogglePlay])
 
+  const switchToIndex = useCallback((nextIndex: number, autoPlay: boolean) => {
+    const nextTrack = playlist[nextIndex]
+    if (!nextTrack)
+      return
+
+    setCurrentIndex(nextIndex)
+    setCurrentTime(0)
+    setDuration(0)
+
+    const audio = audioRef.current
+    if (!audio)
+      return
+
+    if (loadedSrcRef.current !== nextTrack.src) {
+      loadedSrcRef.current = nextTrack.src
+      audio.src = nextTrack.src
+    }
+    audio.currentTime = 0
+
+    // Trigger play synchronously inside the user gesture for iOS Safari / WeChat.
+    if (autoPlay) {
+      audio.play().catch(() => {
+        updatePlaying(false)
+      })
+    }
+    else {
+      audio.pause()
+      updatePlaying(false)
+    }
+  }, [playlist, updatePlaying])
+
   const handlePrev = useCallback(() => {
     if (playlist.length <= 1)
       return
-    resumeAfterSwitchRef.current = isPlaying
-    setCurrentIndex(prev => (prev - 1 + playlist.length) % playlist.length)
-  }, [playlist.length, isPlaying])
+    const shouldPlay = isPlaying || Boolean(audioRef.current && !audioRef.current.paused)
+    switchToIndex((safeIndex - 1 + playlist.length) % playlist.length, shouldPlay)
+  }, [playlist.length, safeIndex, isPlaying, switchToIndex])
 
   const handleNext = useCallback(() => {
     if (playlist.length <= 1)
       return
-    resumeAfterSwitchRef.current = isPlaying
-    setCurrentIndex(prev => (prev + 1) % playlist.length)
-  }, [playlist.length, isPlaying])
+    const shouldPlay = isPlaying || Boolean(audioRef.current && !audioRef.current.paused)
+    switchToIndex((safeIndex + 1) % playlist.length, shouldPlay)
+  }, [playlist.length, safeIndex, isPlaying, switchToIndex])
 
   const handleSeek = useCallback((seconds: number, autoPlay = false) => {
     const audio = audioRef.current
@@ -367,14 +393,11 @@ export function MusicPlayer({
     }
 
     const hasNext = safeIndex < playlist.length - 1
-    if (hasNext || loop) {
-      resumeAfterSwitchRef.current = true
-      setCurrentIndex(prev => (prev + 1) % playlist.length)
-    }
-    else {
+    if (hasNext || loop)
+      switchToIndex((safeIndex + 1) % playlist.length, true)
+    else
       updatePlaying(false)
-    }
-  }, [playlist.length, safeIndex, loop, updatePlaying])
+  }, [playlist.length, safeIndex, loop, switchToIndex, updatePlaying])
 
   useEffect(() => {
     if (!mounted || !currentTrack || typeof navigator === 'undefined' || !('mediaSession' in navigator))
@@ -422,11 +445,16 @@ export function MusicPlayer({
     <>
       <audio
         ref={audioRef}
-        src={currentTrack.src}
+        playsInline
         preload="metadata"
         loop={!hasMultiple && loop}
         onPlay={() => updatePlaying(true)}
+        onPlaying={() => updatePlaying(true)}
         onPause={() => updatePlaying(false)}
+        onEmptied={() => {
+          if (audioRef.current?.paused)
+            updatePlaying(false)
+        }}
         onLoadedMetadata={(e) => {
           const el = e.currentTarget
           if (Number.isFinite(el.duration) && el.duration > 0)
