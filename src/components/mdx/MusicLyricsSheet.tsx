@@ -267,9 +267,6 @@ export function MusicLyricsSheet({
       return
     }
 
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape')
         onClose()
@@ -277,7 +274,6 @@ export function MusicLyricsSheet({
     window.addEventListener('keydown', onKeyDown)
 
     return () => {
-      document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [open, onClose])
@@ -370,7 +366,7 @@ export function MusicLyricsSheet({
   return createPortal(
     <div
       className={cn(
-        'not-prose fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-5',
+        'not-prose fixed inset-0 z-50 flex items-end justify-center p-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] sm:items-center sm:p-5',
         closing && 'pointer-events-none',
       )}
       role="presentation"
@@ -380,7 +376,7 @@ export function MusicLyricsSheet({
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          'absolute inset-0 bg-black/58 backdrop-blur-sm',
+          'absolute inset-0 touch-none overscroll-none bg-black/58 backdrop-blur-sm',
           closing ? 'am-backdrop-closing' : 'am-backdrop',
         )}
       />
@@ -391,7 +387,7 @@ export function MusicLyricsSheet({
         aria-modal="true"
         aria-label={`${track.title} 歌词`}
         className={cn(
-          'relative flex h-[55dvh] w-full flex-col overflow-hidden rounded-t-[32px] border-t border-x-0 border-b-0 border-white/15 bg-[#0d0f14] text-white shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:h-[55vh] sm:w-[min(92vw,500px)] sm:rounded-[32px] sm:border',
+          'relative flex h-[56dvh] w-full flex-col overflow-hidden rounded-[28px] border border-white/15 bg-[#0d0f14] text-white shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:h-[55vh] sm:w-[min(92vw,500px)] sm:rounded-[32px]',
           closing ? 'am-sheet-panel-closing' : 'am-sheet-panel',
         )}
         style={
@@ -428,7 +424,7 @@ export function MusicLyricsSheet({
           onTouchMove={handleHeaderTouchMove}
           onTouchEnd={handleHeaderTouchEnd}
           onTouchCancel={handleHeaderTouchEnd}
-          className="relative z-10 shrink-0 px-6 pt-2.5 pb-2 sm:px-7"
+          className="relative z-10 shrink-0 touch-none px-6 pt-2.5 pb-2 sm:px-7"
         >
           <button
             type="button"
@@ -480,7 +476,7 @@ export function MusicLyricsSheet({
           ref={scrollRef}
           onWheel={handleUserBrowse}
           onTouchMove={handleUserBrowse}
-          className="am-lyrics-mask relative z-10 min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-[36%] sm:px-7 sm:pt-[12%]"
+          className="am-lyrics-mask relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-5 pb-[36%] sm:px-7 sm:pt-[12%]"
         >
           {loading && !hasVisibleLines && (
             <p className="py-12 text-center text-sm text-white/55">
@@ -583,7 +579,7 @@ export function MusicLyricsSheet({
         </div>
 
         {/* Bottom scrubber & playback transport */}
-        <div className="relative z-10 shrink-0 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] sm:px-7 sm:pb-5">
+        <div className="relative z-10 shrink-0 touch-none px-6 pt-2 pb-4 sm:px-7 sm:pb-5">
           <div className="mb-1">
             <input
               type="range"
