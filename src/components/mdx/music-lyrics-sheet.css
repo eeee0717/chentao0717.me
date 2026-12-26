@@ -251,6 +251,63 @@
   transition: none;
 }
 
+@keyframes am-dawn-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.am-scrubber-mixing::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 226, 178, 0.96),
+    rgba(255, 166, 193, 0.96),
+    rgba(166, 210, 255, 0.96),
+    rgba(255, 226, 178, 0.96)
+  );
+  background-size: 200% 100%;
+  animation: am-dawn-shimmer 2.2s linear infinite;
+  box-shadow: 0 0 12px rgba(255, 200, 170, 0.5);
+}
+
+.am-scrubber-mixing::-moz-range-track {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 226, 178, 0.45),
+    rgba(255, 166, 193, 0.45),
+    rgba(166, 210, 255, 0.45),
+    rgba(255, 226, 178, 0.45)
+  );
+  background-size: 200% 100%;
+  animation: am-dawn-shimmer 2.2s linear infinite;
+}
+
+.am-scrubber-mixing::-moz-range-progress {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 226, 178, 0.96),
+    rgba(255, 166, 193, 0.96),
+    rgba(166, 210, 255, 0.96)
+  );
+}
+
+.am-pill-dawn {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 226, 178, 0.9) 25%,
+    rgba(255, 166, 193, 0.9) 50%,
+    rgba(166, 210, 255, 0.9) 75%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: am-dawn-shimmer 2.2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .am-backdrop,
   .am-backdrop-closing,
@@ -261,7 +318,10 @@
   .am-interlude-dot,
   .am-whisper-in,
   .am-whisper-out,
-  .am-whisper-line {
+  .am-whisper-line,
+  .am-scrubber-mixing::-webkit-slider-runnable-track,
+  .am-scrubber-mixing::-moz-range-track,
+  .am-pill-dawn {
     animation: none;
   }
 

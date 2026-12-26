@@ -2,7 +2,7 @@ import type { CSSProperties, TouchEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './music-lyrics-sheet.css'
-import type { MusicTrack } from './MusicPlayer'
+import type { AutoMixVisualState, MusicTrack } from './MusicPlayer'
 import type { LyricLine, LyricWord } from '@/lib/lrc'
 import { findActiveLyricIndex, formatTime, getInterludeState } from '@/lib/lrc'
 import { cn } from '@/lib/utils'
@@ -17,6 +17,8 @@ export interface MusicLyricsSheetProps {
   duration: number
   lines: LyricLine[]
   loading: boolean
+  mixVisual?: AutoMixVisualState | null
+  usePortal?: boolean
   onTogglePlay: () => void
   onPrev: () => void
   onNext: () => void
@@ -179,6 +181,8 @@ export function MusicLyricsSheet({
   duration,
   lines,
   loading,
+  mixVisual,
+  usePortal = true,
   onTogglePlay,
   onPrev,
   onNext,
@@ -362,8 +366,11 @@ export function MusicLyricsSheet({
     ? Math.min(100, Math.max(0, (effectiveTime / safeDuration) * 100))
     : 0
   const remaining = Math.max(0, safeDuration - effectiveTime)
+  const isMixing = Boolean(mixVisual?.active)
+  const mixP = mixVisual?.progress ?? 0
+  const canDissolveCovers = Boolean(isMixing && mixVisual?.fromCover && mixVisual?.toCover)
 
-  return createPortal(
+  const sheetNode = (
     <div
       className={cn(
         'not-prose fixed inset-0 z-50 flex items-end justify-center p-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] sm:items-center sm:p-5',
@@ -396,23 +403,42 @@ export function MusicLyricsSheet({
             : (dragOffsetY > 0 ? { transform: `translate3d(0, ${dragOffsetY}px, 0)`, animation: 'none' } : undefined)
         }
       >
-        {/* Fluid blurred album-cover ambient backdrop */}
-        {track.cover && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <img
-              src={track.cover}
-              alt=""
-              draggable={false}
-              className="am-fluid-a absolute -inset-16 size-[calc(100%+8rem)] object-cover opacity-55 blur-[72px] saturate-[1.8]"
-            />
-            <img
-              src={track.cover}
-              alt=""
-              draggable={false}
-              className="am-fluid-b absolute -inset-16 size-[calc(100%+8rem)] object-cover opacity-35 blur-[96px] saturate-[2]"
-            />
-          </div>
-        )}
+        {/* Fluid blurred album-cover ambient backdrop (cross-dissolves during AutoMix) */}
+        {canDissolveCovers
+          ? (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <img
+                src={mixVisual!.fromCover}
+                alt=""
+                draggable={false}
+                className="am-fluid-a absolute -inset-16 size-[calc(100%+8rem)] object-cover blur-[72px] saturate-[1.8]"
+                style={{ opacity: 0.55 * (1 - mixP) }}
+              />
+              <img
+                src={mixVisual!.toCover}
+                alt=""
+                draggable={false}
+                className="am-fluid-b absolute -inset-16 size-[calc(100%+8rem)] object-cover blur-[72px] saturate-[1.8]"
+                style={{ opacity: 0.55 * mixP }}
+              />
+            </div>
+            )
+          : track.cover && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <img
+                src={track.cover}
+                alt=""
+                draggable={false}
+                className="am-fluid-a absolute -inset-16 size-[calc(100%+8rem)] object-cover opacity-55 blur-[72px] saturate-[1.8]"
+              />
+              <img
+                src={track.cover}
+                alt=""
+                draggable={false}
+                className="am-fluid-b absolute -inset-16 size-[calc(100%+8rem)] object-cover opacity-35 blur-[96px] saturate-[2]"
+              />
+            </div>
+          )}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/38 via-black/48 to-black/72"
@@ -436,17 +462,37 @@ export function MusicLyricsSheet({
           </button>
 
           <div className="flex items-center gap-3.5">
-            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white/12 shadow-[0_6px_18px_rgba(0,0,0,0.35)] ring-1 ring-white/15">
-              {track.cover
+            <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white/12 shadow-[0_6px_18px_rgba(0,0,0,0.35)] ring-1 ring-white/15">
+              {canDissolveCovers
                 ? (
-                  <img
-                    src={track.cover}
-                    alt={track.title}
-                    draggable={false}
-                    className="size-full object-cover"
-                  />
+                  <>
+                    <img
+                      src={mixVisual!.fromCover}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                      className="absolute inset-0 size-full object-cover"
+                      style={{ opacity: 1 - mixP }}
+                    />
+                    <img
+                      src={mixVisual!.toCover}
+                      alt={track.title}
+                      draggable={false}
+                      className="absolute inset-0 size-full object-cover"
+                      style={{ opacity: mixP }}
+                    />
+                  </>
                   )
-                : <NoteIcon />}
+                : track.cover
+                  ? (
+                    <img
+                      src={track.cover}
+                      alt={track.title}
+                      draggable={false}
+                      className="size-full object-cover"
+                    />
+                    )
+                  : <NoteIcon />}
             </div>
 
             <div className="min-w-0 flex-1">
@@ -594,7 +640,7 @@ export function MusicLyricsSheet({
               onMouseUp={commitSeek}
               onTouchEnd={commitSeek}
               onKeyUp={commitSeek}
-              className="am-scrubber"
+              className={cn('am-scrubber', isMixing && 'am-scrubber-mixing')}
               style={{ '--am-progress': `${progressPct}%` } as CSSProperties}
             />
             <div className="mt-0.5 flex items-center justify-between font-mono text-[11px] tabular-nums text-white/55">
@@ -645,7 +691,8 @@ export function MusicLyricsSheet({
           </div>
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
   )
+
+  return usePortal ? createPortal(sheetNode, document.body) : sheetNode
 }

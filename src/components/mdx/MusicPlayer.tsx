@@ -9,6 +9,34 @@ import { cn } from '@/lib/utils'
 
 const lrcCache = new Map<string, LyricLine[]>()
 
+type DeckIndex = 0 | 1
+
+interface DeckAudioNodes {
+  source: MediaElementAudioSourceNode
+  filter: BiquadFilterNode
+  gain: GainNode
+}
+
+interface MixSession {
+  outDeck: DeckIndex
+  inDeck: DeckIndex
+  outIndex: number
+  inIndex: number
+  startMs: number
+  durationMs: number
+  switched: boolean
+  rafId: number
+  fromCover?: string
+  toCover?: string
+}
+
+export interface AutoMixVisualState {
+  active: boolean
+  progress: number
+  fromCover?: string
+  toCover?: string
+}
+
 export interface MusicTrack {
   title: string
   artist: string
@@ -17,12 +45,16 @@ export interface MusicTrack {
   lyrics?: string
   note?: string | string[]
   noteDuration?: number
+  mixOutAt?: number
+  mixInAt?: number
+  crossfadeSec?: number
 }
 
 export interface MusicPlayerHandle {
   play: () => void
   pause: () => void
   toggle: () => void
+  playTracks: (nextTracks: MusicTrack[], options?: { loop?: boolean }) => void
 }
 
 export interface MusicPlayerProps {
@@ -36,6 +68,7 @@ export interface MusicPlayerProps {
   tracks?: MusicTrack[]
   loop?: boolean
   visible?: boolean
+  usePortal?: boolean
   onPlayingChange?: (playing: boolean) => void
   onTrackChange?: (track: MusicTrack, index: number) => void
   onSheetOpenChange?: (open: boolean) => void
@@ -44,6 +77,23 @@ export interface MusicPlayerProps {
   glassStyle?: CSSProperties
   className?: string
   ref?: Ref<MusicPlayerHandle>
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value))
+}
+
+function shouldUseWebAudio(): boolean {
+  if (typeof navigator === 'undefined')
+    return false
+  const ua = navigator.userAgent
+  // Safari / iOS WebKit has persistent MediaElementAudioSourceNode silence bugs
+  // on empty-src binding or src reassignment, plus silent-switch muting on iOS.
+  const isWebKitSafari = /AppleWebKit/i.test(ua)
+    && !/Chrome|Chromium|Edg|OPR|Firefox|FxiOS/i.test(ua)
+  const isIOS = /iPad|iPhone|iPod/i.test(ua)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  return !isWebKitSafari && !isIOS
 }
 
 function PlayIcon() {
@@ -108,7 +158,8 @@ const PILL_GLASS_STYLE = {
 } as CSSProperties
 
 /**
- * Floating iOS 26 Liquid Glass mini music player inspired by Apple Music.
+ * Floating iOS 26 Liquid Glass mini music player with dual-deck Web Audio AutoMix
+ * (equal-power crossfade, gentle low-pass filter sweep, cover dissolve, and Dawn glow).
  * Rendered via portal to document.body without transforms so Glisse's refraction
  * lens coordinates remain aligned with scrolled article content.
  */
@@ -123,6 +174,7 @@ export function MusicPlayer({
   tracks,
   loop = false,
   visible = true,
+  usePortal = true,
   onPlayingChange,
   onTrackChange,
   onSheetOpenChange,
@@ -159,11 +211,34 @@ export function MusicPlayer({
   const [duration, setDuration] = useState(0)
   const [lyricLines, setLyricLines] = useState<LyricLine[]>([])
   const [lyricsLoading, setLyricsLoading] = useState(false)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-  const loadedSrcRef = useRef<string | null>(null)
+  const [mixVisual, setMixVisual] = useState<AutoMixVisualState | null>(null)
+
+  const deck0Ref = useRef<HTMLAudioElement | null>(null)
+  const deck1Ref = useRef<HTMLAudioElement | null>(null)
+  const activeDeckRef = useRef<DeckIndex>(0)
+  const loadedSrcRef = useRef<[string | null, string | null]>([null, null])
+  const pendingSeekRef = useRef<[number | null, number | null]>([null, null])
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const deckNodesRef = useRef<[DeckAudioNodes | null, DeckAudioNodes | null]>([null, null])
+  const standbyUnlockedRef = useRef(false)
+  const standbyUnlockingRef = useRef(false)
+  const mixRef = useRef<MixSession | null>(null)
+  const failedMixKeyRef = useRef<string | null>(null)
+
+  const playlistRef = useRef(playlist)
+  const safeIndex = playlist.length > 0 ? Math.min(currentIndex, playlist.length - 1) : 0
+  const safeIndexRef = useRef(safeIndex)
+  const loopRef = useRef(loop)
   const onPlayingChangeRef = useRef(onPlayingChange)
   const onTrackChangeRef = useRef(onTrackChange)
   const onSheetOpenChangeRef = useRef(onSheetOpenChange)
+
+  playlistRef.current = playlist
+  safeIndexRef.current = safeIndex
+  loopRef.current = loop
+
+  const currentTrack = playlist[safeIndex]
+  const hasMultiple = playlist.length > 1
 
   useEffect(() => {
     onPlayingChangeRef.current = onPlayingChange
@@ -181,21 +256,286 @@ export function MusicPlayer({
     onSheetOpenChangeRef.current?.(sheetOpen)
   }, [sheetOpen])
 
+  const getDeckEl = useCallback((deckIdx: DeckIndex): HTMLAudioElement | null => {
+    return deckIdx === 0 ? deck0Ref.current : deck1Ref.current
+  }, [])
+
+  const getActiveAudio = useCallback((): HTMLAudioElement | null => {
+    return getDeckEl(activeDeckRef.current)
+  }, [getDeckEl])
+
   const updatePlaying = useCallback((nextPlaying: boolean) => {
     setIsPlaying(nextPlaying)
     onPlayingChangeRef.current?.(nextPlaying)
   }, [])
 
-  const safeIndex = playlist.length > 0 ? Math.min(currentIndex, playlist.length - 1) : 0
-  const currentTrack = playlist[safeIndex]
-  const hasMultiple = playlist.length > 1
+  const setDeckMix = useCallback((deckIdx: DeckIndex, gain: number, filterHz = 20000) => {
+    const safeGain = clamp01(gain)
+    const el = getDeckEl(deckIdx)
+    const nodes = deckNodesRef.current[deckIdx]
+    const ctx = audioCtxRef.current
+    if (nodes && ctx) {
+      // HTMLAudioElement.volume scales the stream before MediaElementAudioSourceNode.
+      if (el && el.volume !== 1)
+        el.volume = 1
+      if (el && safeGain > 0 && el.muted)
+        el.muted = false
+      const now = ctx.currentTime
+      nodes.gain.gain.cancelScheduledValues(now)
+      nodes.gain.gain.setValueAtTime(safeGain, now)
+      nodes.filter.frequency.cancelScheduledValues(now)
+      nodes.filter.frequency.setValueAtTime(Math.max(200, Math.min(20000, filterHz)), now)
+    }
+    else if (el) {
+      el.volume = safeGain
+      if (safeGain > 0 && el.muted)
+        el.muted = false
+    }
+  }, [getDeckEl])
+
+  const ensureAudioGraph = useCallback(() => {
+    if (typeof window === 'undefined' || !shouldUseWebAudio())
+      return null
+
+    const deck0 = deck0Ref.current
+    const deck1 = deck1Ref.current
+    if (!deck0 || !deck1)
+      return null
+
+    try {
+      let ctx = audioCtxRef.current
+      if (!ctx) {
+        const AudioCtx = window.AudioContext
+          ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        if (!AudioCtx)
+          return null
+        ctx = new AudioCtx()
+        audioCtxRef.current = ctx
+      }
+
+      const decks: Array<[DeckIndex, HTMLAudioElement]> = [[0, deck0], [1, deck1]]
+      for (const [idx, el] of decks) {
+        if (el.volume !== 1)
+          el.volume = 1
+        if (el.muted)
+          el.muted = false
+        if (deckNodesRef.current[idx])
+          continue
+        const source = ctx.createMediaElementSource(el)
+        const filter = ctx.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.frequency.value = 20000
+        filter.Q.value = 0.7
+        const gain = ctx.createGain()
+        gain.gain.value = idx === activeDeckRef.current ? 1 : 0
+        source.connect(filter)
+        filter.connect(gain)
+        gain.connect(ctx.destination)
+        deckNodesRef.current[idx] = { source, filter, gain }
+      }
+
+      if (ctx.state === 'suspended')
+        ctx.resume().catch(() => {})
+
+      return ctx
+    }
+    catch {
+      return null
+    }
+  }, [])
+
+  const applyDeckSeek = useCallback((deckIdx: DeckIndex, seconds: number) => {
+    const el = getDeckEl(deckIdx)
+    if (!el)
+      return
+    const target = Math.max(0, seconds)
+    if (el.readyState >= 1) {
+      pendingSeekRef.current[deckIdx] = null
+      try {
+        el.currentTime = target
+      }
+      catch {
+        pendingSeekRef.current[deckIdx] = target
+      }
+    }
+    else {
+      pendingSeekRef.current[deckIdx] = target
+    }
+  }, [getDeckEl])
+
+  const cancelMix = useCallback((keepDeck: DeckIndex = activeDeckRef.current) => {
+    const session = mixRef.current
+    if (session) {
+      cancelAnimationFrame(session.rafId)
+      mixRef.current = null
+      setMixVisual(null)
+    }
+
+    const otherDeck: DeckIndex = keepDeck === 0 ? 1 : 0
+    const otherEl = getDeckEl(otherDeck)
+    if (otherEl && !otherEl.paused && (session !== null || !standbyUnlockingRef.current))
+      otherEl.pause()
+    setDeckMix(otherDeck, 0, 20000)
+    setDeckMix(keepDeck, 1, 20000)
+  }, [getDeckEl, setDeckMix])
+
+  const startAutoMix = useCallback((outIndex: number, inIndex: number) => {
+    const list = playlistRef.current
+    const outTrack = list[outIndex]
+    const inTrack = list[inIndex]
+    if (!outTrack || !inTrack || mixRef.current)
+      return
+
+    const outDeck = activeDeckRef.current
+    const inDeck: DeckIndex = outDeck === 0 ? 1 : 0
+    const outEl = getDeckEl(outDeck)
+    const inEl = getDeckEl(inDeck)
+    if (!outEl || !inEl)
+      return
+
+    const durationSec = Math.max(0.5, outTrack.crossfadeSec ?? 3.5)
+    const enterAt = Math.max(0, inTrack.mixInAt ?? 0)
+
+    ensureAudioGraph()
+    if (loadedSrcRef.current[inDeck] !== inTrack.src) {
+      loadedSrcRef.current[inDeck] = inTrack.src
+      inEl.src = inTrack.src
+    }
+    applyDeckSeek(inDeck, enterAt)
+    inEl.muted = false
+    setDeckMix(inDeck, 0, 7000)
+
+    const session: MixSession = {
+      outDeck,
+      inDeck,
+      outIndex,
+      inIndex,
+      startMs: 0,
+      durationMs: durationSec * 1000,
+      switched: false,
+      rafId: 0,
+      fromCover: outTrack.cover,
+      toCover: inTrack.cover,
+    }
+    mixRef.current = session
+    setMixVisual({
+      active: true,
+      progress: 0,
+      fromCover: outTrack.cover,
+      toCover: inTrack.cover,
+    })
+
+    const abortMix = () => {
+      if (mixRef.current !== session)
+        return
+      cancelAnimationFrame(session.rafId)
+      mixRef.current = null
+      failedMixKeyRef.current = outTrack.src
+      setMixVisual(null)
+      if (!inEl.paused)
+        inEl.pause()
+      setDeckMix(inDeck, 0, 20000)
+      setDeckMix(outDeck, 1, 20000)
+    }
+
+    const tick = () => {
+      if (mixRef.current !== session)
+        return
+
+      const u = clamp01((performance.now() - session.startMs) / session.durationMs)
+      const outGain = Math.cos(u * Math.PI * 0.5)
+      const inGain = Math.sin(u * Math.PI * 0.5)
+      const outFreq = 18000 * (2200 / 18000) ** (u * u)
+      const inFreq = 7000 + (20000 - 7000) * Math.min(1, u * 1.6)
+
+      setDeckMix(outDeck, outGain, outFreq)
+      setDeckMix(inDeck, inGain, inFreq)
+      setMixVisual({
+        active: true,
+        progress: u,
+        fromCover: session.fromCover,
+        toCover: session.toCover,
+      })
+
+      if (!session.switched && u >= 0.45) {
+        session.switched = true
+        activeDeckRef.current = inDeck
+        failedMixKeyRef.current = null
+        setCurrentIndex(inIndex)
+        setCurrentTime(inEl.currentTime)
+        if (Number.isFinite(inEl.duration) && inEl.duration > 0)
+          setDuration(inEl.duration)
+        else
+          setDuration(0)
+        updatePlaying(true)
+      }
+
+      if (u >= 1) {
+        mixRef.current = null
+        activeDeckRef.current = inDeck
+        outEl.pause()
+        inEl.muted = false
+        setDeckMix(outDeck, 0, 20000)
+        setDeckMix(inDeck, 1, 20000)
+        setMixVisual(null)
+        return
+      }
+
+      session.rafId = requestAnimationFrame(tick)
+    }
+
+    const playPromise = inEl.play()
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          if (mixRef.current !== session)
+            return
+          if (audioCtxRef.current?.state === 'suspended')
+            audioCtxRef.current.resume().catch(() => {})
+          inEl.muted = false
+          session.startMs = performance.now()
+          session.rafId = requestAnimationFrame(tick)
+        })
+        .catch(() => {
+          abortMix()
+        })
+    }
+    else {
+      session.startMs = performance.now()
+      session.rafId = requestAnimationFrame(tick)
+    }
+  }, [applyDeckSeek, ensureAudioGraph, getDeckEl, setDeckMix, updatePlaying])
+
+  const maybeTriggerAutoMix = useCallback((el: HTMLAudioElement) => {
+    if (mixRef.current || el.paused)
+      return
+    const list = playlistRef.current
+    if (list.length <= 1)
+      return
+    const idx = safeIndexRef.current
+    const track = list[idx]
+    if (!track || track.mixOutAt === undefined || failedMixKeyRef.current === track.src)
+      return
+    const hasNext = idx < list.length - 1
+    if (!hasNext && !loopRef.current)
+      return
+    if (el.currentTime >= track.mixOutAt)
+      startAutoMix(idx, (idx + 1) % list.length)
+  }, [startAutoMix])
 
   useEffect(() => {
     setMounted(true)
     return () => {
-      const audio = audioRef.current
-      if (audio)
-        audio.pause()
+      const session = mixRef.current
+      if (session) {
+        cancelAnimationFrame(session.rafId)
+        mixRef.current = null
+      }
+      deck0Ref.current?.pause()
+      deck1Ref.current?.pause()
+      audioCtxRef.current?.close().catch(() => {})
+      audioCtxRef.current = null
+      deckNodesRef.current = [null, null]
     }
   }, [])
 
@@ -210,16 +550,17 @@ export function MusicPlayer({
   }, [currentTrack, safeIndex])
 
   useEffect(() => {
-    const audio = audioRef.current
+    const audio = getActiveAudio()
     const trackSrc = currentTrack?.src ?? null
     if (!audio || !trackSrc)
       return
 
-    if (loadedSrcRef.current !== trackSrc) {
-      loadedSrcRef.current = trackSrc
+    const activeDeck = activeDeckRef.current
+    if (loadedSrcRef.current[activeDeck] !== trackSrc) {
+      loadedSrcRef.current[activeDeck] = trackSrc
       audio.src = trackSrc
     }
-  }, [mounted, currentTrack?.src])
+  }, [mounted, currentTrack?.src, getActiveAudio])
 
   useEffect(() => {
     if (!sheetOpen)
@@ -269,123 +610,281 @@ export function MusicPlayer({
     }
   }, [sheetOpen, currentTrack?.lyrics])
 
+  // 60fps lyric sweep sync while sheet is open & playing.
   useEffect(() => {
     if (!sheetOpen || !isPlaying)
       return
 
     let rafId = 0
     const tick = () => {
-      const audio = audioRef.current
+      const audio = getActiveAudio()
       if (audio) {
         const next = audio.currentTime
         setCurrentTime(prev => (next !== prev ? next : prev))
         if (Number.isFinite(audio.duration) && audio.duration > 0)
           setDuration(prev => (prev === audio.duration ? prev : audio.duration))
+        maybeTriggerAutoMix(audio)
       }
       rafId = requestAnimationFrame(tick)
     }
 
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [sheetOpen, isPlaying])
+  }, [sheetOpen, isPlaying, getActiveAudio, maybeTriggerAutoMix])
+
+  // Reliable AutoMix trigger polling while playing with the lyrics sheet closed.
+  useEffect(() => {
+    if (!isPlaying || !hasMultiple || currentTrack?.mixOutAt === undefined)
+      return
+
+    const timer = window.setInterval(() => {
+      const audio = getActiveAudio()
+      if (audio)
+        maybeTriggerAutoMix(audio)
+    }, 200)
+
+    return () => window.clearInterval(timer)
+  }, [isPlaying, hasMultiple, currentTrack?.mixOutAt, getActiveAudio, maybeTriggerAutoMix])
+
+  const unlockStandbyDeck = useCallback(() => {
+    if (standbyUnlockedRef.current || standbyUnlockingRef.current || playlistRef.current.length <= 1)
+      return
+    const nextIdx = (safeIndexRef.current + 1) % playlistRef.current.length
+    const nextTrack = playlistRef.current[nextIdx]
+    const standbyDeck: DeckIndex = activeDeckRef.current === 0 ? 1 : 0
+    const standbyEl = getDeckEl(standbyDeck)
+    if (!nextTrack || !standbyEl)
+      return
+
+    standbyUnlockedRef.current = true
+    standbyUnlockingRef.current = true
+    if (loadedSrcRef.current[standbyDeck] !== nextTrack.src) {
+      loadedSrcRef.current[standbyDeck] = nextTrack.src
+      standbyEl.src = nextTrack.src
+    }
+    setDeckMix(standbyDeck, 0, 20000)
+    // Mute during silent unlock so iOS Safari (where volume is read-only) emits zero blip.
+    standbyEl.muted = true
+
+    const p = standbyEl.play()
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        standbyUnlockingRef.current = false
+        if (!mixRef.current) {
+          standbyEl.pause()
+          standbyEl.muted = false
+          applyDeckSeek(standbyDeck, nextTrack.mixInAt ?? 0)
+        }
+        else {
+          standbyEl.muted = false
+        }
+      }).catch(() => {
+        standbyUnlockingRef.current = false
+        standbyUnlockedRef.current = false
+        standbyEl.muted = false
+      })
+    }
+    else {
+      standbyUnlockingRef.current = false
+      if (!mixRef.current) {
+        standbyEl.pause()
+        applyDeckSeek(standbyDeck, nextTrack.mixInAt ?? 0)
+      }
+      standbyEl.muted = false
+    }
+  }, [applyDeckSeek, getDeckEl, setDeckMix])
 
   const handlePlay = useCallback(() => {
-    const audio = audioRef.current
+    const audio = getActiveAudio()
     if (!audio || !currentTrack)
       return
-    if (loadedSrcRef.current !== currentTrack.src) {
-      loadedSrcRef.current = currentTrack.src
+    ensureAudioGraph()
+    const activeDeck = activeDeckRef.current
+    if (loadedSrcRef.current[activeDeck] !== currentTrack.src) {
+      loadedSrcRef.current[activeDeck] = currentTrack.src
       audio.src = currentTrack.src
     }
+    audio.muted = false
+    setDeckMix(activeDeck, 1, 20000)
     audio.play().catch(() => {
       updatePlaying(false)
     })
-  }, [currentTrack, updatePlaying])
+    unlockStandbyDeck()
+  }, [currentTrack, ensureAudioGraph, getActiveAudio, setDeckMix, unlockStandbyDeck, updatePlaying])
 
   const handlePause = useCallback(() => {
-    audioRef.current?.pause()
-  }, [])
+    cancelMix(activeDeckRef.current)
+    getActiveAudio()?.pause()
+  }, [cancelMix, getActiveAudio])
 
   const handleTogglePlay = useCallback(() => {
-    const audio = audioRef.current
+    const audio = getActiveAudio()
     if (!audio)
       return
 
-    if (audio.paused)
+    if (audio.paused && !mixRef.current)
       handlePlay()
     else
       handlePause()
-  }, [handlePlay, handlePause])
+  }, [getActiveAudio, handlePlay, handlePause])
+
+  const playTracks = useCallback((nextTracks: MusicTrack[], options?: { loop?: boolean }) => {
+    if (nextTracks.length === 0)
+      return
+
+    const firstTrack = nextTracks[0]
+    playlistRef.current = nextTracks
+    safeIndexRef.current = 0
+    if (options?.loop !== undefined)
+      loopRef.current = options.loop
+
+    const activeDeck = activeDeckRef.current
+    // Initialize Web Audio before cancelMix so standby deck volume is not stuck at 0.
+    ensureAudioGraph()
+    cancelMix(activeDeck)
+    failedMixKeyRef.current = null
+    setCurrentIndex(0)
+    setCurrentTime(0)
+    setDuration(0)
+
+    const audio = getDeckEl(activeDeck)
+    if (!audio)
+      return
+
+    if (loadedSrcRef.current[activeDeck] !== firstTrack.src) {
+      loadedSrcRef.current[activeDeck] = firstTrack.src
+      audio.src = firstTrack.src
+    }
+    pendingSeekRef.current[activeDeck] = null
+    audio.currentTime = 0
+    audio.muted = false
+    setDeckMix(activeDeck, 1, 20000)
+
+    // Trigger play synchronously inside the user gesture for iOS Safari / WeChat.
+    audio.play().catch(() => {
+      updatePlaying(false)
+    })
+    unlockStandbyDeck()
+  }, [cancelMix, ensureAudioGraph, getDeckEl, setDeckMix, unlockStandbyDeck, updatePlaying])
 
   useImperativeHandle(ref, () => ({
     play: handlePlay,
     pause: handlePause,
     toggle: handleTogglePlay,
-  }), [handlePlay, handlePause, handleTogglePlay])
+    playTracks,
+  }), [handlePlay, handlePause, handleTogglePlay, playTracks])
 
   const switchToIndex = useCallback((nextIndex: number, autoPlay: boolean) => {
     const nextTrack = playlist[nextIndex]
     if (!nextTrack)
       return
 
+    const prevDeck = activeDeckRef.current
+    const otherDeck: DeckIndex = prevDeck === 0 ? 1 : 0
+    if (autoPlay)
+      ensureAudioGraph()
+
+    // Reuse the standby deck if it already has the target track loaded.
+    const reuseOtherDeck = loadedSrcRef.current[otherDeck] === nextTrack.src
+    const targetDeck: DeckIndex = reuseOtherDeck ? otherDeck : prevDeck
+
+    if (reuseOtherDeck) {
+      activeDeckRef.current = targetDeck
+      cancelMix(targetDeck)
+    }
+    else {
+      cancelMix(prevDeck)
+    }
+
+    failedMixKeyRef.current = null
     setCurrentIndex(nextIndex)
     setCurrentTime(0)
     setDuration(0)
 
-    const audio = audioRef.current
+    const audio = getDeckEl(targetDeck)
     if (!audio)
       return
 
-    if (loadedSrcRef.current !== nextTrack.src) {
-      loadedSrcRef.current = nextTrack.src
+    if (!reuseOtherDeck && loadedSrcRef.current[targetDeck] !== nextTrack.src) {
+      loadedSrcRef.current[targetDeck] = nextTrack.src
       audio.src = nextTrack.src
     }
+    pendingSeekRef.current[targetDeck] = null
     audio.currentTime = 0
+    audio.muted = false
+    setDeckMix(targetDeck, 1, 20000)
+    if (reuseOtherDeck) {
+      const prevAudio = getDeckEl(prevDeck)
+      if (prevAudio && !prevAudio.paused)
+        prevAudio.pause()
+      setDeckMix(prevDeck, 0, 20000)
+    }
 
     // Trigger play synchronously inside the user gesture for iOS Safari / WeChat.
     if (autoPlay) {
       audio.play().catch(() => {
         updatePlaying(false)
       })
+      if (!standbyUnlockedRef.current)
+        unlockStandbyDeck()
     }
     else {
       audio.pause()
       updatePlaying(false)
     }
-  }, [playlist, updatePlaying])
+  }, [cancelMix, ensureAudioGraph, getDeckEl, playlist, setDeckMix, unlockStandbyDeck, updatePlaying])
 
   const handlePrev = useCallback(() => {
     if (playlist.length <= 1)
       return
-    const shouldPlay = isPlaying || Boolean(audioRef.current && !audioRef.current.paused)
+    const shouldPlay = isPlaying || Boolean(mixRef.current) || Boolean(getActiveAudio() && !getActiveAudio()!.paused)
     switchToIndex((safeIndex - 1 + playlist.length) % playlist.length, shouldPlay)
-  }, [playlist.length, safeIndex, isPlaying, switchToIndex])
+  }, [getActiveAudio, playlist.length, safeIndex, isPlaying, switchToIndex])
 
   const handleNext = useCallback(() => {
     if (playlist.length <= 1)
       return
-    const shouldPlay = isPlaying || Boolean(audioRef.current && !audioRef.current.paused)
+    const shouldPlay = isPlaying || Boolean(mixRef.current) || Boolean(getActiveAudio() && !getActiveAudio()!.paused)
     switchToIndex((safeIndex + 1) % playlist.length, shouldPlay)
-  }, [playlist.length, safeIndex, isPlaying, switchToIndex])
+  }, [getActiveAudio, playlist.length, safeIndex, isPlaying, switchToIndex])
 
   const handleSeek = useCallback((seconds: number, autoPlay = false) => {
-    const audio = audioRef.current
+    const activeDeck = activeDeckRef.current
+    if (mixRef.current !== null)
+      cancelMix(activeDeck)
+    const audio = getDeckEl(activeDeck)
     if (!audio)
       return
     const maxTime = Number.isFinite(audio.duration) && audio.duration > 0
       ? audio.duration
       : seconds
     const target = Math.min(maxTime, Math.max(0, seconds))
+    const track = playlistRef.current[safeIndexRef.current]
+    if (track?.mixOutAt !== undefined && target < track.mixOutAt)
+      failedMixKeyRef.current = null
     audio.currentTime = target
     setCurrentTime(target)
     if (autoPlay && audio.paused) {
+      ensureAudioGraph()
+      audio.muted = false
+      setDeckMix(activeDeck, 1, 20000)
       audio.play().catch(() => {
         updatePlaying(false)
       })
     }
-  }, [updatePlaying])
+    if (hasMultiple && !standbyUnlockedRef.current)
+      unlockStandbyDeck()
+  }, [cancelMix, ensureAudioGraph, getDeckEl, hasMultiple, setDeckMix, unlockStandbyDeck, updatePlaying])
 
-  const handleEnded = useCallback(() => {
+  const handleEnded = useCallback((deckIdx: DeckIndex) => {
+    if (mixRef.current) {
+      // Ignore ended event from outgoing deck during an active crossfade.
+      if (deckIdx === mixRef.current.outDeck)
+        return
+    }
+    if (deckIdx !== activeDeckRef.current)
+      return
+
     if (playlist.length <= 1) {
       if (!loop)
         updatePlaying(false)
@@ -398,6 +897,58 @@ export function MusicPlayer({
     else
       updatePlaying(false)
   }, [playlist.length, safeIndex, loop, switchToIndex, updatePlaying])
+
+  const createDeckHandlers = useCallback((deckIdx: DeckIndex) => ({
+    onPlay: () => {
+      if (deckIdx === activeDeckRef.current)
+        updatePlaying(true)
+    },
+    onPlaying: () => {
+      if (deckIdx === activeDeckRef.current)
+        updatePlaying(true)
+    },
+    onPause: () => {
+      if (deckIdx === activeDeckRef.current && !mixRef.current)
+        updatePlaying(false)
+    },
+    onEmptied: () => {
+      const el = getDeckEl(deckIdx)
+      if (deckIdx === activeDeckRef.current && !mixRef.current && el?.paused)
+        updatePlaying(false)
+    },
+    onLoadedMetadata: (e: React.SyntheticEvent<HTMLAudioElement>) => {
+      const el = e.currentTarget
+      const pending = pendingSeekRef.current[deckIdx]
+      if (pending !== null) {
+        pendingSeekRef.current[deckIdx] = null
+        try {
+          el.currentTime = pending
+        }
+        catch {
+          // Ignore if element refuses seek.
+        }
+      }
+      if (deckIdx === activeDeckRef.current && Number.isFinite(el.duration) && el.duration > 0)
+        setDuration(el.duration)
+    },
+    onDurationChange: (e: React.SyntheticEvent<HTMLAudioElement>) => {
+      const el = e.currentTarget
+      if (deckIdx === activeDeckRef.current && Number.isFinite(el.duration) && el.duration > 0)
+        setDuration(el.duration)
+    },
+    onTimeUpdate: (e: React.SyntheticEvent<HTMLAudioElement>) => {
+      if (deckIdx !== activeDeckRef.current)
+        return
+      const el = e.currentTarget
+      setCurrentTime(el.currentTime)
+      maybeTriggerAutoMix(el)
+    },
+    onEnded: () => handleEnded(deckIdx),
+    onError: () => {
+      if (deckIdx === activeDeckRef.current && !mixRef.current)
+        updatePlaying(false)
+    },
+  }), [getDeckEl, handleEnded, maybeTriggerAutoMix, updatePlaying])
 
   useEffect(() => {
     if (!mounted || !currentTrack || typeof navigator === 'undefined' || !('mediaSession' in navigator))
@@ -438,39 +989,31 @@ export function MusicPlayer({
     }
   }, [mounted, currentTrack, hasMultiple, handleNext, handlePlay, handlePause])
 
-  if (!mounted || !currentTrack)
+  if (!mounted)
     return null
 
-  return createPortal(
+  const isMixing = Boolean(mixVisual?.active)
+  const mixP = mixVisual?.progress ?? 0
+  const canDissolvePill = Boolean(isMixing && mixVisual?.fromCover && mixVisual?.toCover)
+
+  const content = (
     <>
       <audio
-        ref={audioRef}
+        ref={deck0Ref}
         playsInline
         preload="metadata"
         loop={!hasMultiple && loop}
-        onPlay={() => updatePlaying(true)}
-        onPlaying={() => updatePlaying(true)}
-        onPause={() => updatePlaying(false)}
-        onEmptied={() => {
-          if (audioRef.current?.paused)
-            updatePlaying(false)
-        }}
-        onLoadedMetadata={(e) => {
-          const el = e.currentTarget
-          if (Number.isFinite(el.duration) && el.duration > 0)
-            setDuration(el.duration)
-        }}
-        onDurationChange={(e) => {
-          const el = e.currentTarget
-          if (Number.isFinite(el.duration) && el.duration > 0)
-            setDuration(el.duration)
-        }}
-        onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
-        onEnded={handleEnded}
-        onError={() => updatePlaying(false)}
+        {...createDeckHandlers(0)}
+      />
+      <audio
+        ref={deck1Ref}
+        playsInline
+        preload="metadata"
+        loop={false}
+        {...createDeckHandlers(1)}
       />
 
-      {visible && !sheetOpen && (
+      {currentTrack && visible && !sheetOpen && (
         <div
           className="not-prose pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
@@ -481,14 +1024,21 @@ export function MusicPlayer({
             interactive={interactive}
             style={glassStyle ? { ...PILL_GLASS_STYLE, ...glassStyle } : PILL_GLASS_STYLE}
             className={cn(
-              'pointer-events-auto flex h-[48px] w-full max-w-[380px] items-center pl-[14px] pr-2 select-none shadow-[0_8px_24px_rgb(0_0_0/0.12)] [--lg-glass:rgb(255_255_255/0.3)] [--lg-glass-clear:rgb(255_255_255/0.3)] dark:shadow-[0_10px_28px_rgb(0_0_0/0.4)] dark:[--lg-glass:rgb(24_24_28/0.3)] dark:[--lg-glass-clear:rgb(24_24_28/0.3)]',
+              'pointer-events-auto relative flex h-[48px] w-full max-w-[380px] items-center overflow-hidden pl-[14px] pr-2 select-none shadow-[0_8px_24px_rgb(0_0_0/0.12)] [--lg-glass:rgb(255_255_255/0.3)] [--lg-glass-clear:rgb(255_255_255/0.3)] dark:shadow-[0_10px_28px_rgb(0_0_0/0.4)] dark:[--lg-glass:rgb(24_24_28/0.3)] dark:[--lg-glass-clear:rgb(24_24_28/0.3)]',
               className,
             )}
           >
+            {isMixing && (
+              <span
+                aria-hidden="true"
+                className="am-pill-dawn pointer-events-none absolute inset-x-6 top-0 h-[1.5px] opacity-90"
+              />
+            )}
+
             <button
               type="button"
               onClick={() => {
-                const audio = audioRef.current
+                const audio = getActiveAudio()
                 if (audio) {
                   setCurrentTime(audio.currentTime)
                   if (Number.isFinite(audio.duration) && audio.duration > 0)
@@ -499,19 +1049,39 @@ export function MusicPlayer({
               aria-label={`展开歌词：${currentTrack.title}`}
               className="flex min-w-0 flex-1 cursor-pointer items-center rounded-full py-1 text-left transition-opacity hover:opacity-85 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-black/[0.08] text-[var(--lg-foreground)] ring-1 ring-black/10 dark:bg-white/[0.12] dark:ring-white/15">
-                {currentTrack.cover
+              <div className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-black/[0.08] text-[var(--lg-foreground)] ring-1 ring-black/10 dark:bg-white/[0.12] dark:ring-white/15">
+                {canDissolvePill
                   ? (
-                    <img
-                      src={currentTrack.cover}
-                      alt={currentTrack.title}
-                      draggable={false}
-                      className="size-full object-cover"
-                    />
+                    <>
+                      <img
+                        src={mixVisual!.fromCover}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        className="absolute inset-0 size-full object-cover"
+                        style={{ opacity: 1 - mixP }}
+                      />
+                      <img
+                        src={mixVisual!.toCover}
+                        alt={currentTrack.title}
+                        draggable={false}
+                        className="absolute inset-0 size-full object-cover"
+                        style={{ opacity: mixP }}
+                      />
+                    </>
                     )
-                  : (
-                    <NoteFallbackIcon />
-                    )}
+                  : currentTrack.cover
+                    ? (
+                      <img
+                        src={currentTrack.cover}
+                        alt={currentTrack.title}
+                        draggable={false}
+                        className="size-full object-cover"
+                      />
+                      )
+                    : (
+                      <NoteFallbackIcon />
+                      )}
               </div>
 
               <div className="min-w-0 flex-1 pl-2.5 pr-1.5">
@@ -552,22 +1122,27 @@ export function MusicPlayer({
         </div>
       )}
 
-      <MusicLyricsSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        track={currentTrack}
-        hasMultiple={hasMultiple}
-        isPlaying={isPlaying}
-        currentTime={currentTime}
-        duration={duration}
-        lines={lyricLines}
-        loading={lyricsLoading}
-        onTogglePlay={handleTogglePlay}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onSeek={handleSeek}
-      />
-    </>,
-    document.body,
+      {currentTrack && (
+        <MusicLyricsSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          track={currentTrack}
+          hasMultiple={hasMultiple}
+          isPlaying={isPlaying}
+          currentTime={currentTime}
+          duration={duration}
+          lines={lyricLines}
+          loading={lyricsLoading}
+          mixVisual={mixVisual}
+          usePortal={usePortal}
+          onTogglePlay={handleTogglePlay}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          onSeek={handleSeek}
+        />
+      )}
+    </>
   )
+
+  return usePortal ? createPortal(content, document.body) : content
 }

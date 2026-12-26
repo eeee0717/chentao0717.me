@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import type { MusicPlayerHandle, MusicTrack } from './MusicPlayer'
-import { MusicPlayer } from './MusicPlayer'
+import type { MusicTrack } from './MusicPlayer'
 import { MusicWhisperBubble } from './MusicWhisperBubble'
 import type { FloatingPosition, PigBroochVariant } from '@/components/common/BroochBadge'
 import { BroochBadge, FloatingBrooch } from '@/components/common/BroochBadge'
+import { musicStore } from '@/lib/music-store'
 import { cn } from '@/lib/utils'
 
 export interface MusicBroochProps {
@@ -34,12 +34,14 @@ export interface MusicBroochProps {
 }
 
 /**
- * Interactive Pig King brooch trigger that starts background music on click.
+ * Interactive Pig King brooch trigger backed by the site-wide `musicStore`.
  * - Starts perched at the fixed right edge of the viewport above the bottom
  *   MusicPlayer pill, fully visible before the first click.
  * - After clicking and finishing the track's speech bubble, auto-tucks to a 1/3
  *   peek and pops back out with a consistent left-side Neobrutalism speech bubble
  *   on hover, click, or first play of an unshown track.
+ * - When returning to the page while playback is already running via
+ *   `GlobalMusicHost`, stays neatly synced and tucked without replaying bubbles.
  */
 export function MusicBrooch({
   variant = 'king',
@@ -66,32 +68,43 @@ export function MusicBrooch({
   hint = '点击国王徽章，开启伴奏',
   className,
 }: MusicBroochProps) {
-  const playerRef = useRef<MusicPlayerHandle | null>(null)
   const companionRef = useRef<HTMLDivElement | null>(null)
   const tuckTimerRef = useRef<number | null>(null)
+  const initializedVisibilityRef = useRef(false)
   const prevWhisperRef = useRef<{
     key: string
     lines: string[]
     durationMs?: number
   } | null>(null)
-  const shownNoteKeysRef = useRef<Set<string>>(new Set())
+
+  const resolvedTracks = useMemo<MusicTrack[]>(() => {
+    if (tracks && tracks.length > 0)
+      return tracks
+    if (src)
+      return [{ title: title ?? '未知曲目', artist: artist ?? '', src, cover, lyrics, note, noteDuration }]
+    return []
+  }, [tracks, src, title, artist, cover, lyrics, note, noteDuration])
+
+  const globalState = useSyncExternalStore(
+    musicStore.subscribe,
+    musicStore.getSnapshot,
+    musicStore.getServerSnapshot,
+  )
+
+  const isSamePlaylist = globalState.visible
+    && resolvedTracks.length > 0
+    && globalState.tracks[0]?.src === resolvedTracks[0]?.src
+  const playerVisible = isSamePlaylist
+  const isPlaying = isSamePlaylist && globalState.isPlaying
+  const sheetOpen = isSamePlaylist && globalState.sheetOpen
+  const activeTrack = (isSamePlaylist ? globalState.activeTrack : null) ?? resolvedTracks[0] ?? null
 
   const [mounted, setMounted] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [titleTopY, setTitleTopY] = useState<number>(184)
-  const [playerVisible, setPlayerVisible] = useState(false)
   const [tucked, setTucked] = useState(false)
   const [hovered, setHovered] = useState(false)
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const [activeTrack, setActiveTrack] = useState<MusicTrack | null>(() => {
-    if (tracks && tracks.length > 0)
-      return tracks[0]
-    if (src)
-      return { title: title ?? '未知曲目', artist: artist ?? '', src, cover, lyrics, note, noteDuration }
-    return null
-  })
   const [activeWhisper, setActiveWhisper] = useState<{
     key: string
     lines: string[]
@@ -118,6 +131,15 @@ export function MusicBrooch({
     }
   }, [])
 
+  // Start neatly tucked if returning to this page while the playlist is already active.
+  useEffect(() => {
+    if (!mounted || initializedVisibilityRef.current)
+      return
+    initializedVisibilityRef.current = true
+    if (isSamePlaylist)
+      setTucked(true)
+  }, [mounted, isSamePlaylist])
+
   const resolvedSize = isMobile ? (mobileSize ?? Math.min(size, 56)) : size
   const useCompanionMode = !fixed
     && position === 'top-right'
@@ -143,7 +165,7 @@ export function MusicBrooch({
     return () => window.removeEventListener('resize', measure)
   }, [mounted, useCompanionMode, fixed, position, offset?.y, resolvedSize])
 
-  // Trigger each track's speech bubble once per visit (pure in-memory, resets on reload).
+  // Trigger each track's speech bubble once per visit (persists across client navigations, resets on reload).
   useEffect(() => {
     if (!playerVisible || sheetOpen || !activeTrack) {
       setActiveWhisper(null)
@@ -163,10 +185,10 @@ export function MusicBrooch({
       .map(item => item.trim())
       .filter(Boolean)
 
-    if (lines.length === 0 || shownNoteKeysRef.current.has(activeTrack.src))
+    if (lines.length === 0 || musicStore.hasShownNote(activeTrack.src))
       return
 
-    shownNoteKeysRef.current.add(activeTrack.src)
+    musicStore.markNoteShown(activeTrack.src)
     setActiveWhisper({
       key: activeTrack.src,
       lines,
@@ -242,7 +264,7 @@ export function MusicBrooch({
     }
   }, [playerVisible, useCompanionMode, tucked, activeWhisper, hovered, sheetOpen, clearTuckTimer])
 
-  const trackLabel = activeTrack?.title ?? title ?? tracks?.[0]?.title ?? '背景音乐'
+  const trackLabel = activeTrack?.title ?? title ?? resolvedTracks[0]?.title ?? '背景音乐'
   const baseOffsetX = offset?.x ?? 0
   const baseOffsetY = offset?.y ?? (position.startsWith('top') ? titleTopY : (isMobile ? 16 : 24))
   const resolvedOffset = {
@@ -254,26 +276,28 @@ export function MusicBrooch({
 
   function handleClick() {
     clearTuckTimer()
-    if (!playerVisible) {
-      setTucked(false)
-      setPlayerVisible(true)
+    if (!isSamePlaylist) {
+      if (resolvedTracks.length === 0)
+        return
 
-      const firstTrack = activeTrack ?? (tracks && tracks.length > 0 ? tracks[0] : null)
+      setTucked(false)
+
+      const firstTrack = resolvedTracks[0]
       const rawNote = firstTrack?.note ?? (tracks?.length ? undefined : note)
       const hasPendingNote = (Array.isArray(rawNote) ? rawNote : (rawNote ? [rawNote] : []))
         .some(item => item.trim().length > 0)
-        && Boolean(firstTrack?.src && !shownNoteKeysRef.current.has(firstTrack.src))
+        && Boolean(firstTrack?.src && !musicStore.hasShownNote(firstTrack.src))
 
       if (useCompanionMode && !hasPendingNote && !hovered)
         scheduleTuck(1400)
 
-      // Trigger play synchronously inside the click gesture for iOS Safari / WeChat.
-      playerRef.current?.play()
+      // Start playback synchronously inside the click gesture on the global persistent player.
+      musicStore.activateAndPlay(resolvedTracks, { loop, variant: glassVariant })
       return
     }
 
     setTucked(false)
-    playerRef.current?.toggle()
+    musicStore.toggle()
     if (useCompanionMode && !hovered && !activeWhisper)
       scheduleTuck(2000)
   }
@@ -408,24 +432,6 @@ export function MusicBrooch({
         />,
         document.body,
       )}
-
-      <MusicPlayer
-        ref={playerRef}
-        visible={playerVisible}
-        onPlayingChange={setIsPlaying}
-        onTrackChange={track => setActiveTrack(track)}
-        onSheetOpenChange={setSheetOpen}
-        title={title}
-        artist={artist}
-        src={src}
-        cover={cover}
-        lyrics={lyrics}
-        note={note}
-        noteDuration={noteDuration}
-        tracks={tracks}
-        loop={loop}
-        variant={glassVariant}
-      />
     </>
   )
 }
