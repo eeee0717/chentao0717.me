@@ -31,7 +31,6 @@ export interface MusicBroochProps {
   loop?: boolean
   glassVariant?: 'regular' | 'clear'
   hint?: string
-  autoPlay?: boolean
   showGuide?: boolean
   guideText?: string
   className?: string
@@ -70,7 +69,6 @@ export function MusicBrooch({
   loop = true,
   glassVariant,
   hint = '点击国王徽章，开启伴奏',
-  autoPlay = true,
   showGuide = true,
   guideText = '戳我🎵',
   className,
@@ -79,9 +77,6 @@ export function MusicBrooch({
   const tuckTimerRef = useRef<number | null>(null)
   const guideExitTimerRef = useRef<number | null>(null)
   const initializedVisibilityRef = useRef(false)
-  const autoPlayTriggeredRef = useRef(false)
-  const isMountedRef = useRef(true)
-  const weChatHandlerRef = useRef<(() => void) | null>(null)
   const prevWhisperRef = useRef<{
     key: string
     lines: string[]
@@ -110,30 +105,12 @@ export function MusicBrooch({
   const sheetOpen = isSamePlaylist && globalState.sheetOpen
   const activeTrack = (isSamePlaylist ? globalState.activeTrack : null) ?? resolvedTracks[0] ?? null
 
-  const autoPlayContextRef = useRef({
-    autoPlay,
-    resolvedTracks,
-    isSamePlaylist,
-    globalVisible: globalState.visible,
-    loop,
-    glassVariant,
-  })
-  autoPlayContextRef.current = {
-    autoPlay,
-    resolvedTracks,
-    isSamePlaylist,
-    globalVisible: globalState.visible,
-    loop,
-    glassVariant,
-  }
-
   const [mounted, setMounted] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [titleTopY, setTitleTopY] = useState<number>(184)
   const [tucked, setTucked] = useState(false)
   const [hovered, setHovered] = useState(false)
-  const [autoPlayPending, setAutoPlayPending] = useState(autoPlay)
   const [guideDismissed, setGuideDismissed] = useState(false)
   const [guideExiting, setGuideExiting] = useState(false)
   const [activeWhisper, setActiveWhisper] = useState<{
@@ -173,51 +150,6 @@ export function MusicBrooch({
     if (isSamePlaylist || (firstSrc && musicStore.hasSeenGuide(firstSrc)))
       setGuideDismissed(true)
   }, [mounted, isSamePlaylist, resolvedTracks])
-
-  // Attempt autoplay once on entry; fall back cleanly to the hand-drawn guide arrow when blocked.
-  useEffect(() => {
-    if (!mounted || autoPlayTriggeredRef.current)
-      return
-    autoPlayTriggeredRef.current = true
-
-    const ctx = autoPlayContextRef.current
-    const firstSrc = ctx.resolvedTracks[0]?.src
-    if (!ctx.autoPlay || !firstSrc || ctx.isSamePlaylist || ctx.globalVisible || musicStore.hasAttemptedAutoPlay(firstSrc)) {
-      setAutoPlayPending(false)
-      return
-    }
-
-    musicStore.tryAutoPlay(ctx.resolvedTracks, { loop: ctx.loop, variant: ctx.glassVariant }).then((started) => {
-      if (!isMountedRef.current)
-        return
-      if (started) {
-        setGuideDismissed(true)
-        setAutoPlayPending(false)
-        return
-      }
-
-      setAutoPlayPending(false)
-      if (typeof document !== 'undefined' && /MicroMessenger/i.test(navigator.userAgent)) {
-        const handler = () => {
-          const latest = autoPlayContextRef.current
-          musicStore.tryAutoPlay(latest.resolvedTracks, { loop: latest.loop, variant: latest.glassVariant, forceRetry: true }).then((ok) => {
-            if (isMountedRef.current && ok)
-              setGuideDismissed(true)
-          })
-        }
-        const bridge = (window as unknown as {
-          WeixinJSBridge?: { invoke: (cmd: string, args: Record<string, unknown>, cb: () => void) => void }
-        }).WeixinJSBridge
-        if (bridge) {
-          bridge.invoke('getNetworkType', {}, handler)
-        }
-        else {
-          weChatHandlerRef.current = handler
-          document.addEventListener('WeixinJSBridgeReady', handler, { once: true })
-        }
-      }
-    })
-  }, [mounted])
 
   const resolvedSize = isMobile ? (mobileSize ?? Math.min(size, 56)) : size
   const useCompanionMode = !fixed
@@ -291,16 +223,10 @@ export function MusicBrooch({
   }, [clearTuckTimer])
 
   useEffect(() => {
-    isMountedRef.current = true
     return () => {
-      isMountedRef.current = false
       clearTuckTimer()
       if (guideExitTimerRef.current !== null)
         window.clearTimeout(guideExitTimerRef.current)
-      if (weChatHandlerRef.current) {
-        document.removeEventListener('WeixinJSBridgeReady', weChatHandlerRef.current)
-        weChatHandlerRef.current = null
-      }
     }
   }, [clearTuckTimer])
 
@@ -384,7 +310,6 @@ export function MusicBrooch({
 
   function handleClick() {
     clearTuckTimer()
-    setAutoPlayPending(false)
     dismissGuide()
     if (!isSamePlaylist) {
       if (resolvedTracks.length === 0)
@@ -412,7 +337,7 @@ export function MusicBrooch({
       scheduleTuck(2000)
   }
 
-  const shouldShowGuide = showGuide && !autoPlayPending && (!playerVisible || guideExiting) && !guideDismissed && !activeWhisper && !sheetOpen
+  const shouldShowGuide = showGuide && (!playerVisible || guideExiting) && !guideDismissed && !activeWhisper && !sheetOpen
 
   const tooltip = playerVisible
     ? `${isPlaying ? '正在播放' : '已暂停'} · ${trackLabel}（点击${isPlaying ? '暂停' : '继续'}）`

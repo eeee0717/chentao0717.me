@@ -55,7 +55,6 @@ export interface MusicPlayerHandle {
   pause: () => void
   toggle: () => void
   playTracks: (nextTracks: MusicTrack[], options?: { loop?: boolean }) => void
-  tryAutoPlayTracks: (nextTracks: MusicTrack[], options?: { loop?: boolean }) => Promise<boolean>
 }
 
 export interface MusicPlayerProps {
@@ -819,67 +818,12 @@ export function MusicPlayer({
     unlockStandbyDeck()
   }, [applyDeckSeek, cancelMix, ensureAudioGraph, getDeckEl, setDeckMix, unlockStandbyDeck, updatePlaying])
 
-  const tryAutoPlayTracks = useCallback(async (nextTracks: MusicTrack[], options?: { loop?: boolean }): Promise<boolean> => {
-    if (nextTracks.length === 0)
-      return false
-
-    const attemptId = ++playAttemptIdRef.current
-    lastSwitchMsRef.current = performance.now()
-    const activeDeck = activeDeckRef.current
-    let audio = getDeckEl(activeDeck)
-    if (!audio) {
-      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-      if (playAttemptIdRef.current !== attemptId)
-        return false
-      audio = getDeckEl(activeDeck)
-    }
-    if (!audio)
-      return false
-
-    const firstTrack = nextTracks[0]
-    if (loadedSrcRef.current[activeDeck] !== firstTrack.src) {
-      loadedSrcRef.current[activeDeck] = firstTrack.src
-      audio.src = firstTrack.src
-    }
-    applyDeckSeek(activeDeck, 0)
-    audio.muted = false
-    audio.volume = 1
-
-    try {
-      // Do not create AudioContext before play() succeeds so blocked autoplay emits zero warnings.
-      await audio.play()
-    }
-    catch {
-      return false
-    }
-
-    if (playAttemptIdRef.current !== attemptId)
-      return false
-
-    playlistRef.current = nextTracks
-    safeIndexRef.current = 0
-    if (options?.loop !== undefined)
-      loopRef.current = options.loop
-
-    ensureAudioGraph(false)
-    cancelMix(activeDeck)
-    failedMixKeyRef.current = null
-    setCurrentIndex(0)
-    setCurrentTime(audio.currentTime)
-    setDuration(Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0)
-    setDeckMix(activeDeck, 1, 20000)
-    updatePlaying(true)
-    unlockStandbyDeck()
-    return true
-  }, [applyDeckSeek, cancelMix, ensureAudioGraph, getDeckEl, setDeckMix, unlockStandbyDeck, updatePlaying])
-
   useImperativeHandle(ref, () => ({
     play: handlePlay,
     pause: handlePause,
     toggle: handleTogglePlay,
     playTracks,
-    tryAutoPlayTracks,
-  }), [handlePlay, handlePause, handleTogglePlay, playTracks, tryAutoPlayTracks])
+  }), [handlePlay, handlePause, handleTogglePlay, playTracks])
 
   const switchToIndex = useCallback((nextIndex: number, autoPlay: boolean, fromUserGesture = true) => {
     const list = playlistRef.current
