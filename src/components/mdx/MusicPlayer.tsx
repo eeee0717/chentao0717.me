@@ -2,13 +2,21 @@ import type { CSSProperties, Ref } from 'react'
 import { Glass } from 'glisse'
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { MusicLyricsSheet } from './MusicLyricsSheet'
+import type { LyricLine } from '@/lib/lrc'
+import { parseLrc } from '@/lib/lrc'
 import { cn } from '@/lib/utils'
+
+const lrcCache = new Map<string, LyricLine[]>()
 
 export interface MusicTrack {
   title: string
   artist: string
   src: string
   cover?: string
+  lyrics?: string
+  note?: string | string[]
+  noteDuration?: number
 }
 
 export interface MusicPlayerHandle {
@@ -22,10 +30,15 @@ export interface MusicPlayerProps {
   artist?: string
   src?: string
   cover?: string
+  lyrics?: string
+  note?: string | string[]
+  noteDuration?: number
   tracks?: MusicTrack[]
   loop?: boolean
   visible?: boolean
   onPlayingChange?: (playing: boolean) => void
+  onTrackChange?: (track: MusicTrack, index: number) => void
+  onSheetOpenChange?: (open: boolean) => void
   variant?: 'regular' | 'clear'
   interactive?: boolean
   glassStyle?: CSSProperties
@@ -104,10 +117,15 @@ export function MusicPlayer({
   artist,
   src,
   cover,
+  lyrics,
+  note,
+  noteDuration,
   tracks,
   loop = false,
   visible = true,
   onPlayingChange,
+  onTrackChange,
+  onSheetOpenChange,
   variant,
   interactive = true,
   glassStyle,
@@ -124,23 +142,45 @@ export function MusicPlayer({
           artist: artist ?? '',
           src,
           cover,
+          lyrics,
+          note,
+          noteDuration,
         },
       ]
     }
     return []
-  }, [tracks, src, title, artist, cover])
+  }, [tracks, src, title, artist, cover, lyrics, note, noteDuration])
 
   const [mounted, setMounted] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [lyricLines, setLyricLines] = useState<LyricLine[]>([])
+  const [lyricsLoading, setLyricsLoading] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const resumeAfterSwitchRef = useRef(false)
   const prevSrcRef = useRef<string | null>(null)
   const onPlayingChangeRef = useRef(onPlayingChange)
+  const onTrackChangeRef = useRef(onTrackChange)
+  const onSheetOpenChangeRef = useRef(onSheetOpenChange)
 
   useEffect(() => {
     onPlayingChangeRef.current = onPlayingChange
   }, [onPlayingChange])
+
+  useEffect(() => {
+    onTrackChangeRef.current = onTrackChange
+  }, [onTrackChange])
+
+  useEffect(() => {
+    onSheetOpenChangeRef.current = onSheetOpenChange
+  }, [onSheetOpenChange])
+
+  useEffect(() => {
+    onSheetOpenChangeRef.current?.(sheetOpen)
+  }, [sheetOpen])
 
   const updatePlaying = useCallback((nextPlaying: boolean) => {
     setIsPlaying(nextPlaying)
@@ -166,12 +206,19 @@ export function MusicPlayer({
   }, [currentIndex, safeIndex])
 
   useEffect(() => {
+    if (currentTrack)
+      onTrackChangeRef.current?.(currentTrack, safeIndex)
+  }, [currentTrack, safeIndex])
+
+  useEffect(() => {
     const audio = audioRef.current
     const trackSrc = currentTrack?.src ?? null
     if (!audio || !trackSrc)
       return
 
     if (prevSrcRef.current !== null && prevSrcRef.current !== trackSrc) {
+      setCurrentTime(0)
+      setDuration(0)
       audio.load()
       if (resumeAfterSwitchRef.current) {
         resumeAfterSwitchRef.current = false
@@ -182,6 +229,74 @@ export function MusicPlayer({
     }
     prevSrcRef.current = trackSrc
   }, [currentTrack?.src, updatePlaying])
+
+  useEffect(() => {
+    if (!sheetOpen)
+      return
+
+    const lyricsUrl = currentTrack?.lyrics
+    if (!lyricsUrl) {
+      setLyricLines([])
+      setLyricsLoading(false)
+      return
+    }
+
+    const cached = lrcCache.get(lyricsUrl)
+    if (cached) {
+      setLyricLines(cached)
+      setLyricsLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setLyricsLoading(true)
+    setLyricLines([])
+
+    fetch(lyricsUrl)
+      .then((res) => {
+        if (!res.ok)
+          throw new Error(`HTTP ${res.status}`)
+        return res.text()
+      })
+      .then((text) => {
+        const parsed = parseLrc(text)
+        lrcCache.set(lyricsUrl, parsed)
+        if (!cancelled) {
+          setLyricLines(parsed)
+          setLyricsLoading(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLyricLines([])
+          setLyricsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [sheetOpen, currentTrack?.lyrics])
+
+  useEffect(() => {
+    if (!sheetOpen || !isPlaying)
+      return
+
+    let rafId = 0
+    const tick = () => {
+      const audio = audioRef.current
+      if (audio) {
+        const next = audio.currentTime
+        setCurrentTime(prev => (next !== prev ? next : prev))
+        if (Number.isFinite(audio.duration) && audio.duration > 0)
+          setDuration(prev => (prev === audio.duration ? prev : audio.duration))
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [sheetOpen, isPlaying])
 
   const handlePlay = useCallback(() => {
     const audio = audioRef.current
@@ -213,12 +328,36 @@ export function MusicPlayer({
     toggle: handleTogglePlay,
   }), [handlePlay, handlePause, handleTogglePlay])
 
+  const handlePrev = useCallback(() => {
+    if (playlist.length <= 1)
+      return
+    resumeAfterSwitchRef.current = isPlaying
+    setCurrentIndex(prev => (prev - 1 + playlist.length) % playlist.length)
+  }, [playlist.length, isPlaying])
+
   const handleNext = useCallback(() => {
     if (playlist.length <= 1)
       return
     resumeAfterSwitchRef.current = isPlaying
     setCurrentIndex(prev => (prev + 1) % playlist.length)
   }, [playlist.length, isPlaying])
+
+  const handleSeek = useCallback((seconds: number, autoPlay = false) => {
+    const audio = audioRef.current
+    if (!audio)
+      return
+    const maxTime = Number.isFinite(audio.duration) && audio.duration > 0
+      ? audio.duration
+      : seconds
+    const target = Math.min(maxTime, Math.max(0, seconds))
+    audio.currentTime = target
+    setCurrentTime(target)
+    if (autoPlay && audio.paused) {
+      audio.play().catch(() => {
+        updatePlaying(false)
+      })
+    }
+  }, [updatePlaying])
 
   const handleEnded = useCallback(() => {
     if (playlist.length <= 1) {
@@ -288,11 +427,22 @@ export function MusicPlayer({
         loop={!hasMultiple && loop}
         onPlay={() => updatePlaying(true)}
         onPause={() => updatePlaying(false)}
+        onLoadedMetadata={(e) => {
+          const el = e.currentTarget
+          if (Number.isFinite(el.duration) && el.duration > 0)
+            setDuration(el.duration)
+        }}
+        onDurationChange={(e) => {
+          const el = e.currentTarget
+          if (Number.isFinite(el.duration) && el.duration > 0)
+            setDuration(el.duration)
+        }}
+        onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
         onEnded={handleEnded}
         onError={() => updatePlaying(false)}
       />
 
-      {visible && (
+      {visible && !sheetOpen && (
         <div
           className="not-prose pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
@@ -307,31 +457,46 @@ export function MusicPlayer({
               className,
             )}
           >
-            <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-black/[0.08] text-[var(--lg-foreground)] ring-1 ring-black/10 dark:bg-white/[0.12] dark:ring-white/15">
-              {currentTrack.cover
-                ? (
-                  <img
-                    src={currentTrack.cover}
-                    alt={currentTrack.title}
-                    draggable={false}
-                    className="size-full object-cover"
-                  />
-                  )
-                : (
-                  <NoteFallbackIcon />
-                  )}
-            </div>
-
-            <div className="min-w-0 flex-1 pl-2.5 pr-1.5">
-              <div className="truncate text-[13px] font-semibold leading-[15px] tracking-[-0.01em] text-[var(--lg-foreground)]">
-                {currentTrack.title}
+            <button
+              type="button"
+              onClick={() => {
+                const audio = audioRef.current
+                if (audio) {
+                  setCurrentTime(audio.currentTime)
+                  if (Number.isFinite(audio.duration) && audio.duration > 0)
+                    setDuration(audio.duration)
+                }
+                setSheetOpen(true)
+              }}
+              aria-label={`展开歌词：${currentTrack.title}`}
+              className="flex min-w-0 flex-1 cursor-pointer items-center rounded-full py-1 text-left transition-opacity hover:opacity-85 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-black/[0.08] text-[var(--lg-foreground)] ring-1 ring-black/10 dark:bg-white/[0.12] dark:ring-white/15">
+                {currentTrack.cover
+                  ? (
+                    <img
+                      src={currentTrack.cover}
+                      alt={currentTrack.title}
+                      draggable={false}
+                      className="size-full object-cover"
+                    />
+                    )
+                  : (
+                    <NoteFallbackIcon />
+                    )}
               </div>
-              {currentTrack.artist && (
-                <div className="truncate text-[11px] font-normal leading-[13px] text-[var(--lg-foreground)]/74">
-                  {currentTrack.artist}
+
+              <div className="min-w-0 flex-1 pl-2.5 pr-1.5">
+                <div className="truncate text-[13px] font-semibold leading-[15px] tracking-[-0.01em] text-[var(--lg-foreground)]">
+                  {currentTrack.title}
                 </div>
-              )}
-            </div>
+                {currentTrack.artist && (
+                  <div className="truncate text-[11px] font-normal leading-[13px] text-[var(--lg-foreground)]/74">
+                    {currentTrack.artist}
+                  </div>
+                )}
+              </div>
+            </button>
 
             <div className="flex shrink-0 items-center">
               <button
@@ -358,6 +523,22 @@ export function MusicPlayer({
           </Glass>
         </div>
       )}
+
+      <MusicLyricsSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        track={currentTrack}
+        hasMultiple={hasMultiple}
+        isPlaying={isPlaying}
+        currentTime={currentTime}
+        duration={duration}
+        lines={lyricLines}
+        loading={lyricsLoading}
+        onTogglePlay={handleTogglePlay}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onSeek={handleSeek}
+      />
     </>,
     document.body,
   )

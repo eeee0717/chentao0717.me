@@ -1,8 +1,10 @@
-import { ImageOff } from 'lucide-react'
+import { ImageOff, Layers, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { ChristmasTreeOverlay } from './ChristmasTreeOverlay'
 import type { PigBroochVariant } from '@/components/common/BroochBadge'
 import { BroochBadge } from '@/components/common/BroochBadge'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -22,6 +24,7 @@ export interface PhotoBroochProps {
   date?: string
   caption?: string
   tooltip?: string
+  overlay?: 'christmas-tree'
   className?: string
 }
 
@@ -41,11 +44,14 @@ export function PhotoBrooch({
   date,
   caption,
   tooltip,
+  overlay,
   className,
 }: PhotoBroochProps) {
   const [open, setOpen] = useState(false)
   const [imgError, setImgError] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [overlayVisible, setOverlayVisible] = useState(true)
+  const [replayKey, setReplayKey] = useState(0)
 
   useEffect(() => {
     const mq = window.matchMedia?.('(max-width: 639px)')
@@ -75,6 +81,8 @@ export function PhotoBrooch({
       flippable={false}
       onClick={() => {
         setImgError(false)
+        setOverlayVisible(true)
+        setReplayKey(k => k + 1)
         setOpen(true)
       }}
       ariaLabel={ariaLabel}
@@ -124,7 +132,7 @@ export function PhotoBrooch({
             {caption ?? resolvedTitle}
           </DialogDescription>
 
-          <div className="overflow-hidden rounded-base border-2 border-border bg-background p-2">
+          <div className="flex justify-center overflow-hidden rounded-base border-2 border-border bg-background p-2">
             {imgError
               ? (
                 <div className="flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-4 py-10 text-center text-foreground/65">
@@ -143,14 +151,47 @@ export function PhotoBrooch({
                 </div>
                 )
               : (
-                <img
-                  src={src}
-                  alt={alt ?? resolvedTitle}
-                  onError={() => setImgError(true)}
-                  className="mx-auto max-h-[72vh] w-auto max-w-full rounded-[2px] object-contain"
-                />
+                <div className="relative mx-auto inline-flex max-w-full overflow-hidden rounded-[2px]">
+                  <img
+                    src={src}
+                    alt={alt ?? resolvedTitle}
+                    onError={() => setImgError(true)}
+                    className="block max-h-[72vh] w-auto max-w-full object-contain"
+                  />
+                  {overlay === 'christmas-tree' && overlayVisible && (
+                    <ChristmasTreeOverlay key={replayKey} />
+                  )}
+                </div>
                 )}
           </div>
+
+          {overlay === 'christmas-tree' && !imgError && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="neutral"
+                size="xs"
+                onClick={() => {
+                  setOverlayVisible(true)
+                  setReplayKey(k => k + 1)
+                }}
+                className="cursor-pointer font-mono"
+              >
+                <RotateCcw className="size-3.5" />
+                重绘
+              </Button>
+              <Button
+                type="button"
+                variant="neutral"
+                size="xs"
+                onClick={() => setOverlayVisible(v => !v)}
+                className="cursor-pointer font-mono"
+              >
+                <Layers className="size-3.5" />
+                {overlayVisible ? '隐藏涂鸦' : '显示涂鸦'}
+              </Button>
+            </div>
+          )}
 
           {caption && (
             <p className="text-center font-mono text-xs text-foreground/75">
