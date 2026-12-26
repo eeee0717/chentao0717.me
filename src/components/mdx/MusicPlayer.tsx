@@ -55,6 +55,7 @@ export interface MusicPlayerHandle {
   pause: () => void
   toggle: () => void
   playTracks: (nextTracks: MusicTrack[], options?: { loop?: boolean }) => void
+  tryAutoPlayTracks: (nextTracks: MusicTrack[], options?: { loop?: boolean }) => Promise<boolean>
 }
 
 export interface MusicPlayerProps {
@@ -224,6 +225,7 @@ export function MusicPlayer({
   const standbyUnlockingRef = useRef(false)
   const mixRef = useRef<MixSession | null>(null)
   const failedMixKeyRef = useRef<string | null>(null)
+  const playAttemptIdRef = useRef(0)
 
   const playlistRef = useRef(playlist)
   const safeIndex = playlist.length > 0 ? Math.min(currentIndex, playlist.length - 1) : 0
@@ -293,7 +295,7 @@ export function MusicPlayer({
     }
   }, [getDeckEl])
 
-  const ensureAudioGraph = useCallback(() => {
+  const ensureAudioGraph = useCallback((fromUserGesture = false) => {
     if (typeof window === 'undefined' || !shouldUseWebAudio())
       return null
 
@@ -305,6 +307,9 @@ export function MusicPlayer({
     try {
       let ctx = audioCtxRef.current
       if (!ctx) {
+        // Creating AudioContext without a user gesture hijacks audio into a suspended context.
+        if (!fromUserGesture)
+          return null
         const AudioCtx = window.AudioContext
           ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
         if (!AudioCtx)
@@ -396,7 +401,7 @@ export function MusicPlayer({
     const durationSec = Math.max(0.5, outTrack.crossfadeSec ?? 3.5)
     const enterAt = Math.max(0, inTrack.mixInAt ?? 0)
 
-    ensureAudioGraph()
+    ensureAudioGraph(false)
     if (loadedSrcRef.current[inDeck] !== inTrack.src) {
       loadedSrcRef.current[inDeck] = inTrack.src
       inEl.src = inTrack.src
@@ -696,13 +701,15 @@ export function MusicPlayer({
 
   const handlePlay = useCallback(() => {
     const audio = getActiveAudio()
-    if (!audio || !currentTrack)
+    const track = playlistRef.current[safeIndexRef.current]
+    if (!audio || !track)
       return
-    ensureAudioGraph()
+    playAttemptIdRef.current += 1
+    ensureAudioGraph(true)
     const activeDeck = activeDeckRef.current
-    if (loadedSrcRef.current[activeDeck] !== currentTrack.src) {
-      loadedSrcRef.current[activeDeck] = currentTrack.src
-      audio.src = currentTrack.src
+    if (loadedSrcRef.current[activeDeck] !== track.src) {
+      loadedSrcRef.current[activeDeck] = track.src
+      audio.src = track.src
     }
     audio.muted = false
     setDeckMix(activeDeck, 1, 20000)
@@ -710,9 +717,10 @@ export function MusicPlayer({
       updatePlaying(false)
     })
     unlockStandbyDeck()
-  }, [currentTrack, ensureAudioGraph, getActiveAudio, setDeckMix, unlockStandbyDeck, updatePlaying])
+  }, [ensureAudioGraph, getActiveAudio, setDeckMix, unlockStandbyDeck, updatePlaying])
 
   const handlePause = useCallback(() => {
+    playAttemptIdRef.current += 1
     cancelMix(activeDeckRef.current)
     getActiveAudio()?.pause()
   }, [cancelMix, getActiveAudio])
@@ -732,6 +740,7 @@ export function MusicPlayer({
     if (nextTracks.length === 0)
       return
 
+    playAttemptIdRef.current += 1
     const firstTrack = nextTracks[0]
     playlistRef.current = nextTracks
     safeIndexRef.current = 0
@@ -740,7 +749,7 @@ export function MusicPlayer({
 
     const activeDeck = activeDeckRef.current
     // Initialize Web Audio before cancelMix so standby deck volume is not stuck at 0.
-    ensureAudioGraph()
+    ensureAudioGraph(true)
     cancelMix(activeDeck)
     failedMixKeyRef.current = null
     setCurrentIndex(0)
@@ -767,22 +776,78 @@ export function MusicPlayer({
     unlockStandbyDeck()
   }, [cancelMix, ensureAudioGraph, getDeckEl, setDeckMix, unlockStandbyDeck, updatePlaying])
 
+  const tryAutoPlayTracks = useCallback(async (nextTracks: MusicTrack[], options?: { loop?: boolean }): Promise<boolean> => {
+    if (nextTracks.length === 0)
+      return false
+
+    const attemptId = ++playAttemptIdRef.current
+    const activeDeck = activeDeckRef.current
+    let audio = getDeckEl(activeDeck)
+    if (!audio) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+      if (playAttemptIdRef.current !== attemptId)
+        return false
+      audio = getDeckEl(activeDeck)
+    }
+    if (!audio)
+      return false
+
+    const firstTrack = nextTracks[0]
+    if (loadedSrcRef.current[activeDeck] !== firstTrack.src) {
+      loadedSrcRef.current[activeDeck] = firstTrack.src
+      audio.src = firstTrack.src
+    }
+    pendingSeekRef.current[activeDeck] = null
+    audio.currentTime = 0
+    audio.muted = false
+    audio.volume = 1
+
+    try {
+      // Do not create AudioContext before play() succeeds so blocked autoplay emits zero warnings.
+      await audio.play()
+    }
+    catch {
+      return false
+    }
+
+    if (playAttemptIdRef.current !== attemptId)
+      return false
+
+    playlistRef.current = nextTracks
+    safeIndexRef.current = 0
+    if (options?.loop !== undefined)
+      loopRef.current = options.loop
+
+    ensureAudioGraph(false)
+    cancelMix(activeDeck)
+    failedMixKeyRef.current = null
+    setCurrentIndex(0)
+    setCurrentTime(audio.currentTime)
+    setDuration(Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0)
+    setDeckMix(activeDeck, 1, 20000)
+    updatePlaying(true)
+    unlockStandbyDeck()
+    return true
+  }, [cancelMix, ensureAudioGraph, getDeckEl, setDeckMix, unlockStandbyDeck, updatePlaying])
+
   useImperativeHandle(ref, () => ({
     play: handlePlay,
     pause: handlePause,
     toggle: handleTogglePlay,
     playTracks,
-  }), [handlePlay, handlePause, handleTogglePlay, playTracks])
+    tryAutoPlayTracks,
+  }), [handlePlay, handlePause, handleTogglePlay, playTracks, tryAutoPlayTracks])
 
-  const switchToIndex = useCallback((nextIndex: number, autoPlay: boolean) => {
+  const switchToIndex = useCallback((nextIndex: number, autoPlay: boolean, fromUserGesture = true) => {
     const nextTrack = playlist[nextIndex]
     if (!nextTrack)
       return
 
+    playAttemptIdRef.current += 1
     const prevDeck = activeDeckRef.current
     const otherDeck: DeckIndex = prevDeck === 0 ? 1 : 0
     if (autoPlay)
-      ensureAudioGraph()
+      ensureAudioGraph(fromUserGesture)
 
     // Reuse the standby deck if it already has the target track loaded.
     const reuseOtherDeck = loadedSrcRef.current[otherDeck] === nextTrack.src
@@ -865,7 +930,7 @@ export function MusicPlayer({
     audio.currentTime = target
     setCurrentTime(target)
     if (autoPlay && audio.paused) {
-      ensureAudioGraph()
+      ensureAudioGraph(true)
       audio.muted = false
       setDeckMix(activeDeck, 1, 20000)
       audio.play().catch(() => {
@@ -893,7 +958,7 @@ export function MusicPlayer({
 
     const hasNext = safeIndex < playlist.length - 1
     if (hasNext || loop)
-      switchToIndex((safeIndex + 1) % playlist.length, true)
+      switchToIndex((safeIndex + 1) % playlist.length, true, false)
     else
       updatePlaying(false)
   }, [playlist.length, safeIndex, loop, switchToIndex, updatePlaying])
@@ -989,7 +1054,7 @@ export function MusicPlayer({
     }
   }, [mounted, currentTrack, hasMultiple, handleNext, handlePlay, handlePause])
 
-  if (!mounted)
+  if (usePortal && !mounted)
     return null
 
   const isMixing = Boolean(mixVisual?.active)
@@ -1013,7 +1078,7 @@ export function MusicPlayer({
         {...createDeckHandlers(1)}
       />
 
-      {currentTrack && visible && !sheetOpen && (
+      {mounted && currentTrack && visible && !sheetOpen && (
         <div
           className="not-prose pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
@@ -1122,7 +1187,7 @@ export function MusicPlayer({
         </div>
       )}
 
-      {currentTrack && (
+      {mounted && currentTrack && (
         <MusicLyricsSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}

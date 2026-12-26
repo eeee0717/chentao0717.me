@@ -17,7 +17,14 @@ export function GlobalMusicHost() {
   )
 
   useEffect(() => {
-    musicStore.registerHost(playerRef.current)
+    const handle: MusicPlayerHandle = {
+      play: () => playerRef.current?.play(),
+      pause: () => playerRef.current?.pause(),
+      toggle: () => playerRef.current?.toggle(),
+      playTracks: (nextTracks, options) => playerRef.current?.playTracks(nextTracks, options),
+      tryAutoPlayTracks: (nextTracks, options) => playerRef.current?.tryAutoPlayTracks(nextTracks, options) ?? Promise.resolve(false),
+    }
+    musicStore.registerHost(handle)
     return () => {
       musicStore.registerHost(null)
     }
