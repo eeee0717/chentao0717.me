@@ -40,7 +40,7 @@ export function TerminalProfileCard({
   return (
     <div
       className={cn(
-        'flex flex-1 flex-col overflow-hidden rounded-base border-2 border-border bg-secondary-background shadow-shadow',
+        'flex min-w-0 flex-1 flex-col overflow-hidden rounded-base border-2 border-border bg-secondary-background shadow-shadow',
         className,
       )}
     >
@@ -88,12 +88,12 @@ export function TerminalProfileCard({
         })}
       </div>
 
-      <div className="flex flex-1 flex-col bg-[#14171f] p-4 font-mono text-xs leading-relaxed text-[#e6edf3]">
-        <div className="grid flex-1">
+      <div className="flex min-w-0 flex-1 flex-col bg-[#14171f] p-4 font-mono text-xs leading-relaxed text-[#e6edf3]">
+        <div className="grid min-w-0 flex-1 grid-cols-1">
           <div
             aria-hidden={activeTab !== 'recent'}
             className={cn(
-              'col-start-1 row-start-1 space-y-2',
+              'col-start-1 row-start-1 min-w-0 space-y-2',
               activeTab === 'recent' ? 'visible' : 'invisible pointer-events-none select-none',
             )}
           >
@@ -108,9 +108,9 @@ export function TerminalProfileCard({
                   href={`/posts/${post.postId}`}
                   tabIndex={activeTab === 'recent' ? 0 : -1}
                   title={post.title}
-                  className="group flex items-center justify-between gap-2 rounded-base border border-white/15 bg-white/5 px-2.5 py-1.5 transition-colors hover:border-[#FACC00] hover:bg-white/10"
+                  className="group flex min-w-0 items-center justify-between gap-2 rounded-base border border-white/15 bg-white/5 px-2.5 py-1.5 transition-colors hover:border-[#FACC00] hover:bg-white/10"
                 >
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     <span className="shrink-0 text-[#FACC00]">
                       {String(index + 1).padStart(2, '0')}
                     </span>
@@ -130,7 +130,7 @@ export function TerminalProfileCard({
           <div
             aria-hidden={activeTab !== 'stack'}
             className={cn(
-              'col-start-1 row-start-1 space-y-2',
+              'col-start-1 row-start-1 min-w-0 space-y-2',
               activeTab === 'stack' ? 'visible' : 'invisible pointer-events-none select-none',
             )}
           >

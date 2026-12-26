@@ -130,7 +130,7 @@ export function HomeBento({ data }: HomeVariantProps) {
             </CardContent>
           </Card>
 
-          <div className="flex flex-col gap-4 lg:col-span-5">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
             <TerminalProfileCard data={data} />
 
             <div className="grid grid-cols-1 items-stretch gap-3.5 sm:grid-cols-12">
