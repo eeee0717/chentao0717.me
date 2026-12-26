@@ -226,6 +226,7 @@ export function MusicPlayer({
   const mixRef = useRef<MixSession | null>(null)
   const failedMixKeyRef = useRef<string | null>(null)
   const playAttemptIdRef = useRef(0)
+  const lastSwitchMsRef = useRef(0)
 
   const playlistRef = useRef(playlist)
   const safeIndex = playlist.length > 0 ? Math.min(currentIndex, playlist.length - 1) : 0
@@ -482,6 +483,8 @@ export function MusicPlayer({
         mixRef.current = null
         activeDeckRef.current = inDeck
         outEl.pause()
+        // Rewind finished outgoing deck so later reuse never fires a stale ended/mix trigger.
+        applyDeckSeek(outDeck, 0)
         inEl.muted = false
         setDeckMix(outDeck, 0, 20000)
         setDeckMix(inDeck, 1, 20000)
@@ -515,7 +518,12 @@ export function MusicPlayer({
   }, [applyDeckSeek, ensureAudioGraph, getDeckEl, setDeckMix, updatePlaying])
 
   const maybeTriggerAutoMix = useCallback((el: HTMLAudioElement) => {
-    if (mixRef.current || el.paused)
+    const activeDeck = activeDeckRef.current
+    if (mixRef.current || el.paused || el.seeking || el.readyState < 2)
+      return
+    if (pendingSeekRef.current[activeDeck] !== null)
+      return
+    if (performance.now() - lastSwitchMsRef.current < 1500)
       return
     const list = playlistRef.current
     if (list.length <= 1)
@@ -523,6 +531,8 @@ export function MusicPlayer({
     const idx = safeIndexRef.current
     const track = list[idx]
     if (!track || track.mixOutAt === undefined || failedMixKeyRef.current === track.src)
+      return
+    if (loadedSrcRef.current[activeDeck] !== track.src)
       return
     const hasNext = idx < list.length - 1
     if (!hasNext && !loopRef.current)
@@ -760,6 +770,7 @@ export function MusicPlayer({
       return
 
     const attemptId = ++playAttemptIdRef.current
+    lastSwitchMsRef.current = performance.now()
     const firstTrack = nextTracks[0]
     playlistRef.current = nextTracks
     safeIndexRef.current = 0
@@ -813,6 +824,7 @@ export function MusicPlayer({
       return false
 
     const attemptId = ++playAttemptIdRef.current
+    lastSwitchMsRef.current = performance.now()
     const activeDeck = activeDeckRef.current
     let audio = getDeckEl(activeDeck)
     if (!audio) {
@@ -876,6 +888,7 @@ export function MusicPlayer({
       return
 
     const attemptId = ++playAttemptIdRef.current
+    lastSwitchMsRef.current = performance.now()
     const prevDeck = activeDeckRef.current
     const otherDeck: DeckIndex = prevDeck === 0 ? 1 : 0
     if (autoPlay)
@@ -908,7 +921,7 @@ export function MusicPlayer({
       return
     }
 
-    if (!reuseOtherDeck && loadedSrcRef.current[targetDeck] !== nextTrack.src) {
+    if ((!reuseOtherDeck && loadedSrcRef.current[targetDeck] !== nextTrack.src) || audio.error !== null) {
       loadedSrcRef.current[targetDeck] = nextTrack.src
       audio.src = nextTrack.src
     }
@@ -925,6 +938,11 @@ export function MusicPlayer({
           .then(() => {
             if (playAttemptIdRef.current !== attemptId || activeDeckRef.current !== targetDeck)
               return
+            // Re-seek if iOS Safari ignored pre-play currentTime = 0 and resumed near the previous position.
+            if (audio.currentTime > 5) {
+              applyDeckSeek(targetDeck, 0)
+              setCurrentTime(0)
+            }
             if (Number.isFinite(audio.duration) && audio.duration > 0)
               setDuration(audio.duration)
             updatePlaying(true)
@@ -1009,6 +1027,15 @@ export function MusicPlayer({
     if (deckIdx !== activeDeckRef.current)
       return
 
+    const el = getDeckEl(deckIdx)
+    if (!el || el.seeking || pendingSeekRef.current[deckIdx] !== null)
+      return
+    if (performance.now() - lastSwitchMsRef.current < 1500)
+      return
+    // Guard against spurious ended events right after switching decks on iOS Safari.
+    if (!Number.isFinite(el.duration) || el.duration <= 1 || el.currentTime < el.duration - 2)
+      return
+
     const list = playlistRef.current
     if (list.length <= 1) {
       if (!loopRef.current)
@@ -1022,7 +1049,7 @@ export function MusicPlayer({
       switchToIndex((idx + 1) % list.length, true, false)
     else
       updatePlaying(false)
-  }, [switchToIndex, updatePlaying])
+  }, [getDeckEl, switchToIndex, updatePlaying])
 
   const createDeckHandlers = useCallback((deckIdx: DeckIndex) => ({
     onPlay: () => {
