@@ -1,10 +1,9 @@
-import { ImageOff, Layers, RotateCcw } from 'lucide-react'
+import { ImageOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ChristmasTreeOverlay } from './ChristmasTreeOverlay'
 import type { PigBroochVariant } from '@/components/common/BroochBadge'
 import { BroochBadge } from '@/components/common/BroochBadge'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -50,7 +49,6 @@ export function PhotoBrooch({
   const [open, setOpen] = useState(false)
   const [imgError, setImgError] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
-  const [overlayVisible, setOverlayVisible] = useState(true)
   const [replayKey, setReplayKey] = useState(0)
 
   useEffect(() => {
@@ -81,7 +79,6 @@ export function PhotoBrooch({
       flippable={false}
       onClick={() => {
         setImgError(false)
-        setOverlayVisible(true)
         setReplayKey(k => k + 1)
         setOpen(true)
       }}
@@ -158,40 +155,12 @@ export function PhotoBrooch({
                     onError={() => setImgError(true)}
                     className="block max-h-[72vh] w-auto max-w-full object-contain"
                   />
-                  {overlay === 'christmas-tree' && overlayVisible && (
+                  {overlay === 'christmas-tree' && (
                     <ChristmasTreeOverlay key={replayKey} />
                   )}
                 </div>
                 )}
           </div>
-
-          {overlay === 'christmas-tree' && !imgError && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                type="button"
-                variant="neutral"
-                size="xs"
-                onClick={() => {
-                  setOverlayVisible(true)
-                  setReplayKey(k => k + 1)
-                }}
-                className="cursor-pointer font-mono"
-              >
-                <RotateCcw className="size-3.5" />
-                重绘
-              </Button>
-              <Button
-                type="button"
-                variant="neutral"
-                size="xs"
-                onClick={() => setOverlayVisible(v => !v)}
-                className="cursor-pointer font-mono"
-              >
-                <Layers className="size-3.5" />
-                {overlayVisible ? '隐藏涂鸦' : '显示涂鸦'}
-              </Button>
-            </div>
-          )}
 
           {caption && (
             <p className="text-center font-mono text-xs text-foreground/75">
